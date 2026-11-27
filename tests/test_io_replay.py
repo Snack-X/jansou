@@ -23,6 +23,7 @@ from jansou.game.actions import (
     Pass,
     Pon,
     Ron,
+    is_furiten,
 )
 from jansou.game.agents import Agent, RandomAgent
 from jansou.game.environment import Environment
@@ -172,6 +173,18 @@ class TestGameRoundTrip:
         env = _run_game(preset("tenhou"), 17)
         replayed = _game_round_trip(env)
         assert any(isinstance(decision.chosen, Ron) for decision in replayed)
+
+    def test_decisions_carry_the_live_state(self) -> None:
+        env = _run_game(preset("tenhou"), 17)
+        offers = 0
+        for decision in replay_paifu(paifu_from_game(env)):
+            seat = decision.request.seat
+            if decision.request.kind is DecisionKind.SELF:
+                assert len(decision.state.players[seat].as_hand().concealed) % 3 == 2
+            if any(isinstance(action, Ron) for action in decision.request.actions):
+                offers += 1
+                assert not is_furiten(decision.state, seat)
+        assert offers
 
     def test_tenpai_declarations(self, tenpai_game: Environment) -> None:
         replayed = _game_round_trip(tenpai_game)

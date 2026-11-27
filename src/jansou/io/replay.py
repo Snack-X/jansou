@@ -64,6 +64,7 @@ if TYPE_CHECKING:
     from jansou.core.rules import Rules
     from jansou.game.events import Event as GameEvent
     from jansou.game.flow import DecisionPoint
+    from jansou.game.state import GameState
     from jansou.io.paifu import Event, Paifu, RoundLog
 
 _CLAIM_TYPES = (MeldType.PON, MeldType.CHII, MeldType.DAIMINKAN)
@@ -101,11 +102,16 @@ class ReplayedDecision:
         request: The decision as live play would pose it, its events masked
             for the deciding seat.
         chosen: The action the record holds, a member of ``request.actions``.
+        state: The live state of the deal at this decision, complete and
+            unmasked, for tooling that may see hidden information. The replay
+            advances it past this decision when it resumes; read it, never
+            mutate it.
     """
 
     round_index: int
     request: DecisionRequest
     chosen: Action
+    state: GameState
 
 
 def replay_paifu(paifu: Paifu, *, observe: Callable[[GameEvent], None] | None = None) -> Iterator[ReplayedDecision]:
@@ -183,7 +189,8 @@ def _replay_round(
         events = tuple(event.mask_for(point.seat) for event in pending)
         pending.clear()
         chosen = script.resolve(point)
-        yield ReplayedDecision(round_index, DecisionRequest(point.seat, point.kind, point.actions, events), chosen)
+        request = DecisionRequest(point.seat, point.kind, point.actions, events)
+        yield ReplayedDecision(round_index, request, chosen, state)
         try:
             point = steps.send(chosen)
         except StopIteration:
