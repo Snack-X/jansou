@@ -31,7 +31,7 @@
 | src/jansou/io/mjai.py                 |      170 |        0 |       68 |        0 |     100% |           |
 | src/jansou/io/mjlog.py                |      281 |        0 |       86 |        0 |     100% |           |
 | src/jansou/io/paifu.py                |      201 |        0 |       42 |        0 |     100% |           |
-| src/jansou/io/replay.py               |      227 |        0 |       88 |        0 |     100% |           |
+| src/jansou/io/replay.py               |      229 |        0 |       88 |        0 |     100% |           |
 | src/jansou/io/tenhou\_json.py         |      208 |        0 |       70 |        0 |     100% |           |
 | src/jansou/io/tiles.py                |       34 |        0 |       12 |        0 |     100% |           |
 | src/jansou/scoring/\_\_init\_\_.py    |        0 |        0 |        0 |        0 |     100% |           |
@@ -42,7 +42,7 @@
 | src/jansou/validation/\_\_init\_\_.py |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/validation/check.py        |       27 |        0 |        4 |        0 |     100% |           |
 | src/jansou/validation/cli.py          |      129 |        0 |       44 |        0 |     100% |           |
-| **TOTAL**                             | **4282** |    **0** | **1306** |    **0** | **100%** |           |
+| **TOTAL**                             | **4284** |    **0** | **1306** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
