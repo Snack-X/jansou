@@ -81,6 +81,34 @@ def test_outlook_matches_pure(monkeypatch: pytest.MonkeyPatch) -> None:
     assert native.points
 
 
+class _CallerPricedSolver:
+    """A solver from before the native pricing: it lists the completions for the caller to price."""
+
+    def __init__(self, solver: object) -> None:
+        self.solve = solver.solve
+        self.pricing_entries = solver.pricing_entries
+        self.points_curve = solver.points_curve
+
+
+@pytest.mark.skipif(_native.SOLVER is None, reason="jansou-native is not installed")
+def test_a_solver_without_native_pricing_matches(monkeypatch: pytest.MonkeyPatch) -> None:
+    hand = counts("123m456p78s11z234s")
+    priced = hand_outlook(hand, 0, 8, valuation=_VALUATION)
+    monkeypatch.setattr(_native, "SOLVER", _CallerPricedSolver(_native.SOLVER))
+    assert hand_outlook(hand, 0, 8, valuation=_VALUATION) == priced
+    assert priced.points[-1] > 0
+
+
+def test_a_red_mark_outside_the_native_domain_matches_pure(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A negative mark passes the valuation check; the native pricing leaves it to the pure pricing.
+    marks = tuple(-int(kind is TileKind.P5) for kind in TileKind)
+    valuation = Valuation(rules=Rules(), red_fives=marks)
+    hand = counts("123m456p78s11z234s")
+    native = hand_outlook(hand, 0, 8, valuation=valuation)
+    monkeypatch.setattr(_native, "SOLVER", None)
+    assert hand_outlook(hand, 0, 8, valuation=valuation) == native
+
+
 def test_outlook_without_valuation_skips_points() -> None:
     assert hand_outlook(counts("123m456p78s11z234s"), 0, 5).points == ()
 

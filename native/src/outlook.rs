@@ -5,14 +5,16 @@
 //! are computed here with the same structure and the same floating-point
 //! operation order, so results match the pure solver to the last bit.
 //!
-//! Pricing winning completions needs the scoring layer, which is not ported:
-//! `pricing_entries` lists every completion a graph can win with, the Python
-//! side prices them, and `points_curve` takes the worths back in that order.
+//! Winning completions are priced in one of two ways. `priced_points_curve`
+//! prices them natively through `pricing`. `pricing_entries` lists every
+//! completion a graph can win with, so that the Python side can price them,
+//! and `points_curve` takes the worths back in that order.
 
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 use std::sync::Arc;
 
+use crate::pricing::Pricing;
 use crate::shanten::{Kernel, NUM_KINDS};
 
 const COMPLETE: i8 = -1;
@@ -381,18 +383,34 @@ impl Solver {
         if cursor != worths.len() {
             return Err("more worths than the graph's pricing entries".into());
         }
-        let states = graph.counts.len();
-        let mut later = (vec![0.0; states], vec![0.0; states]);
-        let mut result = vec![0.0];
-        for _ in 0..max_draws {
-            later = points_sweep(&graph, &pools, total, &later, &worth_by_state);
-            result.push(if later.1[0] != 0.0 {
-                later.0[0] / later.1[0]
-            } else {
-                0.0
-            });
-        }
-        Ok(result)
+        Ok(points(&graph, &pools, total, max_draws, &worth_by_state))
+    }
+
+    /// The points curve, with every winning completion priced natively.
+    #[allow(clippy::too_many_arguments)]
+    pub fn priced_points_curve(
+        &mut self,
+        counts: &State,
+        num_melds: u8,
+        max_draws: i64,
+        visible: &State,
+        player_count: u8,
+        beam: Option<u32>,
+        pricing: &Pricing,
+    ) -> Result<Vec<f64>, String> {
+        let (graph, pools, total) =
+            self.prepared(counts, num_melds, max_draws, visible, player_count, beam)?;
+        let worth_by_state: Vec<Vec<f64>> = graph
+            .wins
+            .iter()
+            .zip(&graph.counts)
+            .map(|(wins, state)| {
+                wins.iter()
+                    .map(|&kind| pricing.worth(state, kind) as f64)
+                    .collect()
+            })
+            .collect();
+        Ok(points(&graph, &pools, total, max_draws, &worth_by_state))
     }
 
     /// The graph, pools, and pool total behind both solve entry points.
@@ -496,6 +514,28 @@ fn curve(graph: &Graph, pools: &[State], total: i64, horizon: i64, winning: bool
     for _ in 0..horizon {
         values = sweep(graph, pools, total, &values, winning);
         result.push(values[0]);
+    }
+    result
+}
+
+/// The whole draws-remaining curve of expected points per win.
+fn points(
+    graph: &Graph,
+    pools: &[State],
+    total: i64,
+    horizon: i64,
+    worth_by_state: &[Vec<f64>],
+) -> Vec<f64> {
+    let states = graph.counts.len();
+    let mut later = (vec![0.0; states], vec![0.0; states]);
+    let mut result = vec![0.0];
+    for _ in 0..horizon {
+        later = points_sweep(graph, pools, total, &later, worth_by_state);
+        result.push(if later.1[0] != 0.0 {
+            later.0[0] / later.1[0]
+        } else {
+            0.0
+        });
     }
     result
 }

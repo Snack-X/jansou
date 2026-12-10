@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING
 
 from jansou.analysis import _native
 from jansou.analysis.shanten import _trim, discard_shantens, probe_shantens, shanten_counts
-from jansou.core.hand import Hand
+from jansou.core.hand import Hand, MeldType
 from jansou.core.tiles import FIVE_KINDS, NUM_KINDS, TILES_PER_KIND, Tile, TileKind, Wind, counts_by_kind, kinds_in_play
 from jansou.scoring.context import WinContext
 from jansou.scoring.score import ScoringError, score
@@ -538,6 +538,47 @@ def _in_native_domain(visible: Sequence[int] | None) -> bool:
     return visible is None or all(0 <= copies <= TILES_PER_KIND for copies in visible)
 
 
+_NATIVE_MELD_CODES = {
+    MeldType.CHII: 0,
+    MeldType.PON: 1,
+    MeldType.DAIMINKAN: 2,
+    MeldType.SHOUMINKAN: 2,
+    MeldType.ANKAN: 3,
+}
+
+
+def _native_pricing(valuation: Valuation) -> tuple[object, ...] | None:
+    """The valuation packed for the native pricing, or nothing outside its domain.
+
+    A negative red mark passes the valuation check, and the pure pricing gives
+    it a meaning that the native pricing does not mirror.
+    """
+    if min(valuation.red_fives, default=0) < 0:
+        return None
+    rules = valuation.rules
+    switches = (
+        rules.kuitan,
+        rules.double_yakuman,
+        rules.multiple_yakuman,
+        rules.kazoe_yakuman,
+        rules.kiriage_mangan,
+        rules.aka_dora,
+    )
+    return (
+        sum(1 << bit for bit, on in enumerate(switches) if on),
+        rules.double_wind_fu,
+        rules.player_count,
+        valuation.round_wind,
+        valuation.seat_wind,
+        [tile.kind for tile in valuation.dora_indicators],
+        list(valuation.red_fives),
+        [
+            (_NATIVE_MELD_CODES[meld.type], min(tile.kind for tile in meld.tiles), sum(tile.red for tile in meld.tiles))
+            for meld in valuation.melds
+        ],
+    )
+
+
 def _native_outlook(
     solver: _native.OutlookSolver,
     concealed: list[int],
@@ -548,19 +589,26 @@ def _native_outlook(
     beam: int | None,
     valuation: Valuation | None,
 ) -> Outlook:
-    """The outlook solved natively, priced through the same pure valuation.
+    """The outlook solved natively, with the same worths as the pure valuation.
 
     The native solver mirrors the pure sweeps' operation order, so the curves
-    match the pure path. Winning completions are still priced by ``_value``:
-    the solver lists them in a stable order and takes the worths back.
+    match the pure path. It also prices the winning completions, with a port
+    of ``_value`` that gives the same integers. A solver without that port, or
+    a valuation outside its domain, is priced by ``_value`` instead: the solver
+    lists the completions in a stable order and takes the worths back.
     """
     seen = list(visible) if visible is not None else [0] * NUM_KINDS
     ready, win = solver.solve(concealed, num_melds, max_draws, seen, player_count, beam)
     points: tuple[float, ...] = ()
     if valuation is not None:
-        entries = solver.pricing_entries(concealed, num_melds, max_draws, player_count, beam)
-        worths = [_value(tuple(state), int(kind), valuation) for state, kind in entries]
-        points = tuple(solver.points_curve(concealed, num_melds, max_draws, seen, worths, player_count, beam))
+        pricing = _native_pricing(valuation) if hasattr(solver, "priced_points_curve") else None
+        if pricing is not None:
+            curve = solver.priced_points_curve(concealed, num_melds, max_draws, seen, pricing, player_count, beam)
+        else:
+            entries = solver.pricing_entries(concealed, num_melds, max_draws, player_count, beam)
+            worths = [_value(tuple(state), int(kind), valuation) for state, kind in entries]
+            curve = solver.points_curve(concealed, num_melds, max_draws, seen, worths, player_count, beam)
+        points = tuple(curve)
     return Outlook(ready=tuple(ready), win=tuple(win), points=points)
 
 

@@ -8,6 +8,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 mod outlook;
+mod pricing;
 mod shanten;
 
 fn as_counts(counts: &[u8]) -> PyResult<[u8; shanten::NUM_KINDS]> {
@@ -59,13 +60,47 @@ impl ShantenKernel {
     }
 }
 
+/// A valuation as the Python side packs it; see `OutlookSolver::priced_points_curve`.
+type PackedPricing = (u32, u32, u32, u8, u8, Vec<u8>, Vec<u8>, Vec<(u8, u8, u8)>);
+
+fn unpack(packed: PackedPricing) -> PyResult<pricing::Pricing> {
+    let (flags, double_wind_fu, player_count, round_wind, seat_wind, indicators, red_fives, melds) =
+        packed;
+    pricing::Pricing::new(
+        flags,
+        double_wind_fu,
+        player_count,
+        (round_wind, seat_wind),
+        &indicators,
+        &red_fives,
+        &melds,
+    )
+    .map_err(PyValueError::new_err)
+}
+
+/// What a self-drawn completion pays: `counts` is the resting hand, `drawn` the kind that completes it.
+///
+/// The price `OutlookSolver.priced_points_curve` gives each winning completion,
+/// exposed so that it can be checked against the Python pricing one hand at a time.
+#[pyfunction]
+fn completion_worth(pricing: PackedPricing, counts: Vec<u8>, drawn: u8) -> PyResult<u32> {
+    let counts = as_counts(&counts)?;
+    if drawn as usize >= shanten::NUM_KINDS || counts[drawn as usize] >= 4 {
+        return Err(PyValueError::new_err(format!(
+            "kind {drawn} cannot be drawn into this hand"
+        )));
+    }
+    Ok(unpack(pricing)?.worth(&counts, drawn))
+}
+
 /// The single-player outlook solver, a native port of `jansou.analysis.ev`.
 ///
 /// Construct it with the decompressed bytes of `shanten_blocks.bin`. It keeps
 /// its own graph and expansion caches, so one long-lived instance should serve
-/// a process. Pricing stays with the caller: `pricing_entries` lists the
-/// completions a graph can win with, and `points_curve` takes their worths
-/// back in the same order.
+/// a process. `priced_points_curve` prices the winning completions itself. A
+/// caller with its own pricing uses `pricing_entries`, which lists the
+/// completions a graph can win with, and `points_curve`, which takes their
+/// worths back in the same order.
 #[pyclass]
 struct OutlookSolver {
     solver: outlook::Solver,
@@ -147,11 +182,44 @@ impl OutlookSolver {
             )
             .map_err(PyValueError::new_err)
     }
+
+    /// The points curve, with every winning completion priced natively.
+    ///
+    /// `pricing` packs the valuation: the rule flags, the double-wind pair fu,
+    /// the rules' player count, the round and seat winds, the dora indicator
+    /// kinds, the red fives per kind (or none), and each meld as its code,
+    /// lowest kind and red count.
+    #[pyo3(signature = (counts, num_melds, max_draws, visible, pricing, player_count=4, beam=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn priced_points_curve(
+        &mut self,
+        counts: Vec<u8>,
+        num_melds: u8,
+        max_draws: i64,
+        visible: Vec<u8>,
+        pricing: PackedPricing,
+        player_count: u8,
+        beam: Option<u32>,
+    ) -> PyResult<Vec<f64>> {
+        let pricing = unpack(pricing)?;
+        self.solver
+            .priced_points_curve(
+                &as_counts(&counts)?,
+                num_melds,
+                max_draws,
+                &as_counts(&visible)?,
+                player_count,
+                beam,
+                &pricing,
+            )
+            .map_err(PyValueError::new_err)
+    }
 }
 
 #[pymodule]
 fn jansou_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<ShantenKernel>()?;
     module.add_class::<OutlookSolver>()?;
+    module.add_function(wrap_pyfunction!(completion_worth, module)?)?;
     Ok(())
 }

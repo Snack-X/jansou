@@ -38,6 +38,7 @@ jobs:
           pytest tests/
           --ignore tests/test_native_shanten.py
           --ignore tests/test_native_outlook.py
+          --ignore tests/test_native_pricing.py
 
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
