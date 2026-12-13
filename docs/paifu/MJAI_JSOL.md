@@ -119,7 +119,7 @@ Canonical kinds and accepted aliases:
 | `reach4` | four riichi | `four_riichi`, `suucha_riichi`, `四家立直` |
 | `ron3` | triple ron | `triple_ron`, `sanchaho`, `sanchahou`, `三家和`, `三家和了` |
 | `kaze4` | four winds | `four_winds`, `sufuurenta`, `suufon_renda`, `四風連打` |
-| `kan4` | four kans | `four_kans`, `suukansansen`, `suukaikan`, `四開槓` |
+| `kan4` | four kans | `four_kans`, `suukansansen`, `suukansanra`, `suukaikan`, `四開槓` |
 
 An unrecognized reason is kept verbatim. `ron3` matters for settlement: a
 riichi discard the triple ron fell on never banks its deposit.

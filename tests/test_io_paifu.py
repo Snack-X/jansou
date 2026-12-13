@@ -196,6 +196,7 @@ class TestScoreChain:
         assert canonical_kind("sanchahou") == "ron3"
         assert canonical_kind("三家和") == "ron3"
         assert canonical_kind("suukansansen") == "kan4"
+        assert canonical_kind("suukansanra") == "kan4"
         assert canonical_kind("nagashimangan") == "nm"
         assert canonical_kind("exhaustive") == "exhaustive"
         assert canonical_kind("some_future_reason") == "some_future_reason"

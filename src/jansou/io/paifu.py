@@ -280,6 +280,7 @@ _CANONICAL_OF = {
     "四風連打": "kaze4",
     "four_kans": "kan4",
     "suukansansen": "kan4",
+    "suukansanra": "kan4",
     "suukaikan": "kan4",
     "四開槓": "kan4",
 }
