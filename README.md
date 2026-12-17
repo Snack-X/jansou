@@ -15,24 +15,24 @@
 | src/jansou/core/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/core/hand.py               |      105 |        0 |       38 |        0 |     100% |           |
 | src/jansou/core/notation.py           |       94 |        0 |       46 |        0 |     100% |           |
-| src/jansou/core/rules.py              |       87 |        0 |       10 |        0 |     100% |           |
+| src/jansou/core/rules.py              |       88 |        0 |       10 |        0 |     100% |           |
 | src/jansou/core/tiles.py              |      171 |        0 |       24 |        0 |     100% |           |
 | src/jansou/game/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/game/actions.py            |      284 |        0 |       92 |        0 |     100% |           |
 | src/jansou/game/agents.py             |      204 |        0 |       64 |        0 |     100% |           |
 | src/jansou/game/environment.py        |       57 |        0 |       10 |        0 |     100% |           |
 | src/jansou/game/events.py             |       78 |        0 |        2 |        0 |     100% |           |
-| src/jansou/game/flow.py               |      531 |        0 |      174 |        0 |     100% |           |
+| src/jansou/game/flow.py               |      534 |        0 |      174 |        0 |     100% |           |
 | src/jansou/game/progression.py        |       63 |        0 |       26 |        0 |     100% |           |
 | src/jansou/game/state.py              |       75 |        0 |        6 |        0 |     100% |           |
 | src/jansou/game/wall.py               |       39 |        0 |        8 |        0 |     100% |           |
 | src/jansou/io/\_\_init\_\_.py         |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/io/from\_game.py           |       63 |        0 |       22 |        0 |     100% |           |
-| src/jansou/io/mjai.py                 |      170 |        0 |       68 |        0 |     100% |           |
+| src/jansou/io/mjai.py                 |      174 |        0 |       68 |        0 |     100% |           |
 | src/jansou/io/mjlog.py                |      281 |        0 |       86 |        0 |     100% |           |
 | src/jansou/io/paifu.py                |      201 |        0 |       42 |        0 |     100% |           |
 | src/jansou/io/replay.py               |      229 |        0 |       88 |        0 |     100% |           |
-| src/jansou/io/tenhou\_json.py         |      208 |        0 |       70 |        0 |     100% |           |
+| src/jansou/io/tenhou\_json.py         |      209 |        0 |       70 |        0 |     100% |           |
 | src/jansou/io/tiles.py                |       34 |        0 |       12 |        0 |     100% |           |
 | src/jansou/scoring/\_\_init\_\_.py    |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/scoring/context.py         |       28 |        0 |        0 |        0 |     100% |           |
@@ -42,7 +42,7 @@
 | src/jansou/validation/\_\_init\_\_.py |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/validation/check.py        |       27 |        0 |        4 |        0 |     100% |           |
 | src/jansou/validation/cli.py          |      129 |        0 |       44 |        0 |     100% |           |
-| **TOTAL**                             | **4289** |    **0** | **1308** |    **0** | **100%** |           |
+| **TOTAL**                             | **4298** |    **0** | **1308** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
