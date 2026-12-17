@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import gzip
 import json
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 
 from jansou.core.hand import FULL_HAND_SIZE, SOURCE_OF_RELATIVE, CallSource, Meld, MeldType
@@ -99,26 +99,31 @@ def _rules_of(header: dict, player_count: int) -> Rules:
 
     A ``start_game`` may carry the full configuration under ``rules`` (the
     jansou extension) or name a ``preset``; a stream with neither plays under
-    the Tenhou preset matching the table size.
+    the Tenhou preset matching the table size. Beside ``rules``, a known
+    ``preset`` supplies the keys that ``rules`` leaves out.
     """
     if "rules" in header:
-        return _parse_rules(header["rules"])
+        try:
+            base = preset(header["preset"]) if "preset" in header else Rules()
+        except ValueError:
+            base = Rules()
+        return _parse_rules(header["rules"], base)
     if "preset" in header:
         return preset(header["preset"])
     return preset("tenhou-3p") if player_count == 3 else preset("tenhou")
 
 
-def _parse_rules(data: dict) -> Rules:
+def _parse_rules(data: dict, base: Rules) -> Rules:
     """A rules configuration read back from its flat JSON object.
 
     Keys the library does not know are dropped, so a log written by a newer
-    library still parses; absent keys keep their baseline defaults.
+    library still parses; absent keys keep their value in ``base``.
     """
     known = {field.name for field in fields(Rules)}
     values = {key: value for key, value in data.items() if key in known}
     if "game_length" in values:
         values["game_length"] = _WIND_OF_NAME[values["game_length"]]
-    return Rules(**values)
+    return replace(base, **values)
 
 
 def _final_scores(events: list[dict], rounds: tuple[RoundLog, ...], rules: Rules) -> tuple[int, ...] | None:

@@ -33,6 +33,7 @@ class TestDefaults:
         assert rules.abort_sanchahou
         assert rules.noten_penalty_pool == 3000
         assert not rules.formal_tenpai
+        assert not rules.karaten_tenpai
         assert rules.ippatsu
         assert rules.dealer_repeat_on_tenpai
         assert rules.pao_daisangen
@@ -121,6 +122,7 @@ class TestPresets:
         assert rules.multiple_ron
         assert rules.kuikae_ban  # the correction note
         assert rules.formal_tenpai
+        assert rules.karaten_tenpai
         assert not rules.allow_negative_scores
         assert rules.leftover_deposits_to_first
         # Tenhou's own override.
@@ -135,6 +137,7 @@ class TestPresets:
         assert not rules.abort_sanchahou
         assert rules.kokushi_ankan_chankan
         assert rules.double_yakuman  # not Tenhou's override
+        assert rules.karaten_tenpai
 
     def test_saikouisen_and_kyokai_differ_only_in_points(self) -> None:
         # Kyokai keeps the 25000 start; the rule flags match saikouisen.
@@ -184,10 +187,12 @@ class TestPresets:
     def test_tenhou_3p_keeps_tenhou_overrides(self) -> None:
         rules = preset("tenhou-3p")
         assert not rules.double_yakuman
+        assert rules.karaten_tenpai
         assert not rules.abort_sanchahou
 
     def test_mahjong_soul_3p_keeps_soul_overrides(self) -> None:
         rules = preset("mahjong-soul-3p")
+        assert rules.karaten_tenpai
         assert rules.kokushi_ankan_chankan
         assert not rules.abort_sanchahou
 

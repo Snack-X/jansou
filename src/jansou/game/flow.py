@@ -20,9 +20,10 @@ from dataclasses import dataclass
 from enum import Enum, auto, unique
 from typing import TYPE_CHECKING
 
+from jansou.analysis.shanten import shanten_counts
 from jansou.core.hand import Hand, Meld, MeldType
 from jansou.core.rules import RIICHI_DEPOSIT
-from jansou.core.tiles import Tile, TileKind
+from jansou.core.tiles import Tile, TileKind, counts_by_kind
 from jansou.game.actions import (
     KAN_CAP,
     Action,
@@ -831,10 +832,19 @@ def _counted_ready(state: GameState) -> Generator[DecisionPoint, Action, frozens
 
 
 def _is_yaku_ready(state: GameState, seat: int) -> bool:
-    """Whether a hand's waits include a completion that could score."""
+    """Whether a hand's waits include a completion that could score.
+
+    A hand with no waits counts only as karaten under ``karaten_tenpai``.
+    """
     waits = current_waits(state, seat)
     if not waits:
-        return False
+        rules = state.rules
+        player = state.players[seat]
+        return (
+            rules.karaten_tenpai
+            and rules.formal_tenpai
+            and shanten_counts(counts_by_kind(player.concealed), len(player.melds)) == 0
+        )
     if state.rules.formal_tenpai:
         return True
     return any(_claim_scores(state, seat, kind) for kind in waits)

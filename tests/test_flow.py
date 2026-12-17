@@ -42,6 +42,7 @@ from jansou.game.flow import (
     Position,
     _apply_wins,
     _find_liability,
+    _is_yaku_ready,
     _record_liability,
     _score_one_win,
     _WinRecord,
@@ -761,6 +762,71 @@ class TestTemporaryFuriten:
         # Seat 1's 6s in the same go-around, then seat 3's 6s after seat 2's own discard.
         assert ron_offers == [False, True]
         assert rec.of(Win)[0].seat == 2
+
+
+def _ankan(text: str) -> Meld:
+    return Meld(MeldType.ANKAN, tuple(parse_mpsz(text)))
+
+
+def _pon(text: str, called: str) -> Meld:
+    return Meld(MeldType.PON, tuple(parse_mpsz(text)), called=parse_mpsz(called)[0], source=CallSource.TOIMEN)
+
+
+def _karaten_state(concealed: str, melds: list[Meld], *, drain: int = 0, **flags: bool) -> GameState:
+    rules = Rules(formal_tenpai=True, nagashi_mangan=False, **flags)
+    state = flow_state([concealed, _JUNK, _JUNK, _JUNK], rules=rules, drain=drain)
+    state.players[0].melds = melds
+    return state
+
+
+class TestKaratenTenpai:
+    # Both waits (2s, 5s) sit in the two closed kans.
+    _MELD_ONLY = ("123m99p34s", [_ankan("2222s"), _ankan("5555s")])
+    # The only wait (2s) is a pon plus the concealed tanki tile.
+    _MIXED = ("123m456m789p2s", [_pon("222s", "2s")])
+
+    @pytest.mark.parametrize("case", [_MELD_ONLY, _MIXED])
+    def test_meld_copies_count_as_ready_with_the_flag(self, case: tuple[str, list[Meld]]) -> None:
+        assert _is_yaku_ready(_karaten_state(*case, karaten_tenpai=True), 0)
+
+    @pytest.mark.parametrize("case", [_MELD_ONLY, _MIXED])
+    def test_meld_copies_are_noten_without_the_flag(self, case: tuple[str, list[Meld]]) -> None:
+        assert not _is_yaku_ready(_karaten_state(*case), 0)
+
+    def test_four_concealed_copies_are_noten_even_with_the_flag(self) -> None:
+        state = _karaten_state("123m456m789m1111p", [], karaten_tenpai=True)
+        assert not _is_yaku_ready(state, 0)
+
+    def test_four_concealed_copies_beside_a_triplet_are_noten_with_the_flag(self) -> None:
+        state = _karaten_state("1111234444s555m", [], karaten_tenpai=True)
+        assert not _is_yaku_ready(state, 0)
+
+    def test_the_flag_needs_formal_tenpai(self) -> None:
+        state = _karaten_state(*self._MIXED, karaten_tenpai=True)
+        state.rules = Rules(formal_tenpai=False, karaten_tenpai=True)
+        assert not _is_yaku_ready(state, 0)
+
+    def test_a_hand_that_is_not_ready_by_shape_stays_noten(self) -> None:
+        state = _karaten_state("123m456m79p25s", [_pon("222s", "2s")], karaten_tenpai=True)
+        assert not _is_yaku_ready(state, 0)
+
+    def test_payments_and_dealer_repeat_follow_the_flag(self) -> None:
+        concealed, melds = self._MIXED
+        for flag, ready in ((True, True), (False, False)):
+            state = _karaten_state(concealed, melds, drain=121, karaten_tenpai=flag)
+            seq = list(state.wall.sequence)
+            seq[135] = Tile(TileKind.EAST)
+            state.wall._sequence = tuple(seq)
+
+            def decide(seat: int, kind: DecisionKind, actions: list) -> object:
+                if seat == 0 and kind is DecisionKind.SELF and (east := discard_of(actions, Tile(TileKind.EAST))):
+                    return east
+                return just_discard(seat, kind, actions)
+
+            rec = Recorder()
+            outcome = play_deal(state, decide, rec)
+            assert outcome.dealer_repeats is ready
+            assert state.scores == ([28000, 24000, 24000, 24000] if ready else [25000] * 4)
 
 
 class TestExhaustiveVariants:

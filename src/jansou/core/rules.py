@@ -62,6 +62,11 @@ class Rules:
         noten_penalty_pool: The no-tenpai payment pool at an exhaustive draw,
             0 or 3000.
         formal_tenpai: Whether formal (shape-only) tenpai counts at a draw.
+        karaten_tenpai: Whether a hand that is ready by shape, but whose every
+            wait is held in full with copies in its own melds, counts as ready
+            at a draw. Shape readiness ignores the melds' copies. A wait on
+            four concealed copies is never ready, with the flag on or off. It
+            takes effect only with ``formal_tenpai``.
         tenpai_declaration: Whether players must declare tenpai at a draw.
         nagashi_mangan: Whether an all-terminal-and-honor discard pile scores a
             mangan.
@@ -127,6 +132,7 @@ class Rules:
     # Exhaustive draw options.
     noten_penalty_pool: int = 3000
     formal_tenpai: bool = False
+    karaten_tenpai: bool = False
     tenpai_declaration: bool = False
     nagashi_mangan: bool = True
 
@@ -211,6 +217,7 @@ _NET_MAHJONG_BASE = replace(
     multiple_ron=True,
     kuikae_ban=True,
     formal_tenpai=True,
+    karaten_tenpai=True,
     allow_negative_scores=False,
     leftover_deposits_to_first=True,
 )

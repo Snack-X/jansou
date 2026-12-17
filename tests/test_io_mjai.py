@@ -134,6 +134,32 @@ class TestParsing:
         assert paifu.rules == preset("mahjong-soul")
         assert paifu.preset == "mahjong-soul"
 
+    def test_rules_beside_a_preset_fill_absent_keys_from_the_preset(self) -> None:
+        rules = _dump_rules(preset("tenhou"))
+        del rules["karaten_tenpai"]
+        header = json.dumps({"type": "start_game", "preset": "tenhou", "rules": rules})
+        paifu = parse_mjai(_stream(header, _START_KYOKU, _TSUMO, _HORA_TSUMO, _END_KYOKU))
+        assert paifu.rules == preset("tenhou")
+        assert paifu.preset == "tenhou"
+
+    def test_a_stated_rules_key_wins_over_the_preset(self) -> None:
+        rules = _dump_rules(preset("tenhou"))
+        rules["karaten_tenpai"] = False
+        header = json.dumps({"type": "start_game", "preset": "tenhou", "rules": rules})
+        paifu = parse_mjai(_stream(header, _START_KYOKU, _TSUMO, _HORA_TSUMO, _END_KYOKU))
+        assert not paifu.rules.karaten_tenpai
+
+    def test_rules_without_a_preset_keep_the_baseline_for_absent_keys(self) -> None:
+        header = '{"type":"start_game","rules":{"kuitan":false}}'
+        paifu = parse_mjai(_stream(header, _START_KYOKU, _TSUMO, _HORA_TSUMO, _END_KYOKU))
+        assert paifu.rules == Rules(kuitan=False)
+        assert not paifu.rules.karaten_tenpai
+
+    def test_rules_beside_an_unknown_preset_still_parse(self) -> None:
+        header = '{"type":"start_game","preset":"no-such","rules":{"kuitan":false}}'
+        paifu = parse_mjai(_stream(header, _START_KYOKU, _TSUMO, _HORA_TSUMO, _END_KYOKU))
+        assert paifu.rules == Rules(kuitan=False)
+
     def test_unknown_rule_keys_are_dropped(self) -> None:
         # A log written by a newer library parses; its extra flags are ignored.
         header = '{"type":"start_game","rules":{"kuitan":false,"a_future_flag":true}}'

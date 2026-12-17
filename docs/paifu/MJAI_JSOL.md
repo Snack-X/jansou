@@ -51,8 +51,11 @@ Written:
 Read, in order of precedence:
 
 1. `rules` present — the configuration is taken outright. Keys the library
-   does not know are dropped (a log written by a newer jansou still parses);
-   absent keys keep the `Rules` baseline defaults.
+   does not know are dropped (a log written by a newer jansou still parses).
+   An absent key takes its value from the named `preset` when one is known
+   (so a log written before a rules field existed reads as that preset), and
+   otherwise from the `Rules` baseline default. An unknown preset name is
+   ignored here.
 2. `preset` present (without `rules`) — the named preset is used.
 3. Neither — the Tenhou preset matching the table size is inferred
    (`tenhou` / `tenhou-3p`), as for any foreign MJAI log.
