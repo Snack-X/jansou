@@ -28,6 +28,7 @@ from jansou.io.paifu import (
     Paifu,
     RoundLog,
     Ryuukyoku,
+    canonical_kind,
 )
 from jansou.io.tiles import tile_from_tenhou, tile_to_tenhou
 
@@ -374,6 +375,14 @@ def _value_from_deltas(deltas: tuple[int, ...], winner: int, honba: int, rules: 
 
 _SANMA = 3
 _EXHAUSTIVE_TAG = "流局"
+_TAG_OF_KIND = {
+    "nm": "流し満貫",
+    "yao9": "九種九牌",
+    "reach4": "四家立直",
+    "ron3": "三家和",
+    "kaze4": "四風連打",
+    "kan4": "四開槓",
+}
 _LETTER_OF_TYPE = {kind: letter for letter, kind in _MELD_TYPE.items()}
 _INDEX_OF_SOURCE = {source: index for index, source in _SOURCE_BY_INDEX.items()}
 
@@ -502,7 +511,10 @@ def _dump_ura(outcome: tuple[Agari, ...] | Ryuukyoku) -> list[int]:
 def _dump_result(outcome: tuple[Agari, ...] | Ryuukyoku) -> list:
     """A round's result array: a draw tag, or the win tag with each win detail."""
     if isinstance(outcome, Ryuukyoku):
-        tag = outcome.kind if outcome.kind in _DRAW_TAGS else _EXHAUSTIVE_TAG
+        if outcome.kind in _DRAW_TAGS:
+            tag = outcome.kind
+        else:
+            tag = _TAG_OF_KIND.get(canonical_kind(outcome.kind), _EXHAUSTIVE_TAG)
         return [tag, list(outcome.deltas)]
     result: list = [_AGARI_TAG]
     for agari in outcome:

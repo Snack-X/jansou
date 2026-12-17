@@ -25,6 +25,7 @@ from jansou.io.paifu import (
     Paifu,
     RoundLog,
     Ryuukyoku,
+    canonical_kind,
     replay_round,
 )
 from jansou.io.tenhou_json import (
@@ -215,6 +216,33 @@ class TestDrawRoundTrips:
         for _name, dump, parse in _WRITERS:
             reparsed = parse(dump(self._draw_game(outcome)))
             assert isinstance(reparsed.rounds[0].outcome, Ryuukyoku)
+
+    @pytest.mark.parametrize(
+        ("kind", "tag"),
+        [
+            ("yao9", "九種九牌"),
+            ("nine_terminals", "九種九牌"),
+            ("reach4", "四家立直"),
+            ("ron3", "三家和"),
+            ("kaze4", "四風連打"),
+            ("kan4", "四開槓"),
+            ("nm", "流し満貫"),
+            ("exhaustive", "流局"),
+            ("全員聴牌", "全員聴牌"),
+            ("全員不聴", "全員不聴"),
+            ("unknown_kind", "流局"),
+        ],
+    )
+    def test_tenhou_writes_the_tag_of_each_draw_kind(self, kind: str, tag: str) -> None:
+        outcome = Ryuukyoku(kind=kind, deltas=(), tenpai=())
+        written = dump_tenhou_json(self._draw_game(outcome))
+        assert written["log"][0][-1][0] == tag
+
+    @pytest.mark.parametrize("kind", ["yao9", "reach4", "ron3", "kaze4", "kan4", "nm"])
+    def test_tenhou_abortive_kind_survives_a_round_trip(self, kind: str) -> None:
+        outcome = Ryuukyoku(kind=kind, deltas=(), tenpai=())
+        reparsed = parse_tenhou_json(dump_tenhou_json(self._draw_game(outcome)))
+        assert canonical_kind(reparsed.rounds[0].outcome.kind) == kind
 
 
 class TestPaoLiability:
