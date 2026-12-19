@@ -15,15 +15,15 @@
 | src/jansou/core/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/core/hand.py               |      105 |        0 |       38 |        0 |     100% |           |
 | src/jansou/core/notation.py           |       94 |        0 |       46 |        0 |     100% |           |
-| src/jansou/core/rules.py              |       88 |        0 |       10 |        0 |     100% |           |
+| src/jansou/core/rules.py              |       89 |        0 |       10 |        0 |     100% |           |
 | src/jansou/core/tiles.py              |      171 |        0 |       24 |        0 |     100% |           |
 | src/jansou/game/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |     100% |           |
-| src/jansou/game/actions.py            |      284 |        0 |       92 |        0 |     100% |           |
+| src/jansou/game/actions.py            |      286 |        0 |       94 |        0 |     100% |           |
 | src/jansou/game/agents.py             |      204 |        0 |       64 |        0 |     100% |           |
 | src/jansou/game/environment.py        |       57 |        0 |       10 |        0 |     100% |           |
 | src/jansou/game/events.py             |       78 |        0 |        2 |        0 |     100% |           |
 | src/jansou/game/flow.py               |      534 |        0 |      174 |        0 |     100% |           |
-| src/jansou/game/progression.py        |       63 |        0 |       26 |        0 |     100% |           |
+| src/jansou/game/progression.py        |       62 |        0 |       26 |        0 |     100% |           |
 | src/jansou/game/state.py              |       75 |        0 |        6 |        0 |     100% |           |
 | src/jansou/game/wall.py               |       39 |        0 |        8 |        0 |     100% |           |
 | src/jansou/io/\_\_init\_\_.py         |        0 |        0 |        0 |        0 |     100% |           |
@@ -42,7 +42,7 @@
 | src/jansou/validation/\_\_init\_\_.py |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/validation/check.py        |       27 |        0 |        4 |        0 |     100% |           |
 | src/jansou/validation/cli.py          |      129 |        0 |       44 |        0 |     100% |           |
-| **TOTAL**                             | **4298** |    **0** | **1308** |    **0** | **100%** |           |
+| **TOTAL**                             | **4300** |    **0** | **1310** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge

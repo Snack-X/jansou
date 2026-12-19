@@ -58,7 +58,7 @@
             <span class="text">10 statements &nbsp;</span>
             <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">10<span class="text"> run</span></button>
             <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">0<span class="text"> missing</span></button>
-            <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">61<span class="text"> excluded</span></button>
+            <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">81<span class="text"> excluded</span></button>
             <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">0<span class="text"> partial</span></button>
         </h2>
         <p class="text">
@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_3e09e3991c429561_hand_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-17 14:02 +0000
+            created at 2026-12-19 09:19 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -94,7 +94,7 @@
     <p class="run"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t"><span class="key">from</span> <span class="nam">functools</span> <span class="key">import</span> <span class="nam">lru_cache</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t"><span class="key">from</span> <span class="nam">typing</span> <span class="key">import</span> <span class="nam">TYPE_CHECKING</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t"><span class="key">from</span> <span class="nam">jansou</span><span class="op">.</span><span class="nam">analysis</span><span class="op">.</span><span class="nam">decompose</span> <span class="key">import</span> <span class="nam">is_complete</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t"><span class="key">from</span> <span class="nam">jansou</span><span class="op">.</span><span class="nam">analysis</span><span class="op">.</span><span class="nam">decompose</span> <span class="key">import</span> <span class="nam">GroupType</span><span class="op">,</span> <span class="nam">decompose</span><span class="op">,</span> <span class="nam">is_complete</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t14" href="#t14">14</a></span><span class="t"><span class="key">from</span> <span class="nam">jansou</span><span class="op">.</span><span class="nam">analysis</span><span class="op">.</span><span class="nam">shanten</span> <span class="key">import</span> <span class="nam">shanten_counts</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t15" href="#t15">15</a></span><span class="t"><span class="key">from</span> <span class="nam">jansou</span><span class="op">.</span><span class="nam">core</span><span class="op">.</span><span class="nam">hand</span> <span class="key">import</span> <span class="nam">FULL_HAND_SIZE</span><span class="op">,</span> <span class="nam">SET_SIZE</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t16" href="#t16">16</a></span><span class="t"><span class="key">from</span> <span class="nam">jansou</span><span class="op">.</span><span class="nam">core</span><span class="op">.</span><span class="nam">tiles</span> <span class="key">import</span> <span class="nam">TILES_PER_KIND</span><span class="op">,</span> <span class="nam">Tile</span><span class="op">,</span> <span class="nam">TileKind</span><span class="op">,</span> <span class="nam">counts_by_kind</span><span class="op">,</span> <span class="nam">kinds_in_play</span>&nbsp;</span><span class="r"></span></p>
@@ -184,6 +184,28 @@
     <p class="exc show_exc"><span class="n"><a id="t100" href="#t100">100</a></span><span class="t"><span class="str">        ``True`` if the candidate&#x27;s kind is among the hand&#x27;s waits.</span>&nbsp;</span><span class="r"></span></p>
     <p class="exc show_exc"><span class="n"><a id="t101" href="#t101">101</a></span><span class="t"><span class="str">    &quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="exc show_exc"><span class="n"><a id="t102" href="#t102">102</a></span><span class="t">    <span class="key">return</span> <span class="nam">candidate</span><span class="op">.</span><span class="nam">kind</span> <span class="key">in</span> <span class="nam">waits_counts</span><span class="op">(</span><span class="nam">counts_by_kind</span><span class="op">(</span><span class="nam">concealed</span><span class="op">)</span><span class="op">,</span> <span class="nam">melds</span><span class="op">,</span> <span class="nam">player_count</span><span class="op">=</span><span class="nam">player_count</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t103" href="#t103">103</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t104" href="#t104">104</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t105" href="#t105">105</a></span><span class="t"><span class="key">def</span> <span class="nam">always_triplet</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t106" href="#t106">106</a></span><span class="t">    <span class="nam">concealed</span><span class="op">:</span> <span class="nam">Iterable</span><span class="op">[</span><span class="nam">Tile</span><span class="op">]</span><span class="op">,</span> <span class="nam">melds</span><span class="op">:</span> <span class="nam">tuple</span><span class="op">[</span><span class="nam">Meld</span><span class="op">,</span> <span class="op">...</span><span class="op">]</span><span class="op">,</span> <span class="nam">kind</span><span class="op">:</span> <span class="nam">TileKind</span><span class="op">,</span> <span class="op">*</span><span class="op">,</span> <span class="nam">player_count</span><span class="op">:</span> <span class="nam">int</span> <span class="op">=</span> <span class="num">4</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t107" href="#t107">107</a></span><span class="t"><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">bool</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t108" href="#t108">108</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Whether every reading of every completed hand holds a kind as a triplet.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t109" href="#t109">109</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t110" href="#t110">110</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t111" href="#t111">111</a></span><span class="t"><span class="str">        concealed: The concealed tiles of the ready hand.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t112" href="#t112">112</a></span><span class="t"><span class="str">        melds: The called melds the hand holds.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t113" href="#t113">113</a></span><span class="t"><span class="str">        kind: The kind to look for.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t114" href="#t114">114</a></span><span class="t"><span class="str">        player_count: The number of players, which fixes the kinds in play.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t115" href="#t115">115</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t116" href="#t116">116</a></span><span class="t"><span class="str">    Returns:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t117" href="#t117">117</a></span><span class="t"><span class="str">        ``True`` if no reading on any wait uses the kind outside a triplet.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t118" href="#t118">118</a></span><span class="t"><span class="str">    &quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t119" href="#t119">119</a></span><span class="t">    <span class="nam">concealed</span> <span class="op">=</span> <span class="nam">tuple</span><span class="op">(</span><span class="nam">concealed</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t120" href="#t120">120</a></span><span class="t">    <span class="key">return</span> <span class="nam">all</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t121" href="#t121">121</a></span><span class="t">        <span class="nam">any</span><span class="op">(</span><span class="nam">group</span><span class="op">.</span><span class="nam">type</span> <span class="key">is</span> <span class="nam">GroupType</span><span class="op">.</span><span class="nam">TRIPLET</span> <span class="key">and</span> <span class="nam">group</span><span class="op">.</span><span class="nam">kind</span> <span class="key">is</span> <span class="nam">kind</span> <span class="key">for</span> <span class="nam">group</span> <span class="key">in</span> <span class="nam">reading</span><span class="op">.</span><span class="nam">groups</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t122" href="#t122">122</a></span><span class="t">        <span class="key">for</span> <span class="nam">wait</span> <span class="key">in</span> <span class="nam">waits_counts</span><span class="op">(</span><span class="nam">counts_by_kind</span><span class="op">(</span><span class="nam">concealed</span><span class="op">)</span><span class="op">,</span> <span class="nam">melds</span><span class="op">,</span> <span class="nam">player_count</span><span class="op">=</span><span class="nam">player_count</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t123" href="#t123">123</a></span><span class="t">        <span class="key">for</span> <span class="nam">reading</span> <span class="key">in</span> <span class="nam">decompose</span><span class="op">(</span><span class="op">(</span><span class="op">*</span><span class="nam">concealed</span><span class="op">,</span> <span class="nam">Tile</span><span class="op">(</span><span class="nam">wait</span><span class="op">)</span><span class="op">)</span><span class="op">,</span> <span class="nam">melds</span><span class="op">,</span> <span class="nam">Tile</span><span class="op">(</span><span class="nam">wait</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="exc show_exc"><span class="n"><a id="t124" href="#t124">124</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
 </main>
 <footer>
     <div class="content">
@@ -193,7 +215,7 @@
             <a class="nav" href="z_3e09e3991c429561_hand_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-17 14:02 +0000
+            created at 2026-12-19 09:19 +0000
         </p>
     </div>
 </footer>
