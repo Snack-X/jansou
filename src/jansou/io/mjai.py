@@ -7,7 +7,7 @@ winning tile from the last draw or discard, and the win value from the winner
 side of the recorded score deltas. The final standing is read from `end_game`
 when stated, else settled from the last round under the rules. The writer adds
 the small extensions -- names, rules, `reach_accepted`, the standing -- that
-let a game re-parse whole; docs/paifu/MJAI_JSOL.md specifies the dialect.
+let a game re-parse whole; docs/paifu/MJAI_DIALECT.md specifies the dialect.
 """
 
 from __future__ import annotations

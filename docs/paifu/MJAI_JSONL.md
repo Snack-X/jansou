@@ -7,11 +7,12 @@ stored as a [JSONL](https://jsonlines.org/) file: one JSON object per line,
 no enclosing array, replayed top-to-bottom. Files typically have a `.json` or
 `.jsonl` extension.
 
-This spec covers both the rich variant produced by `mjai-reviewer` / `mortal`,
-which carries score-detail fields (yaku list, fu, winning tile), and the lean
-variant that carries only `deltas` on a win. Both are parseable: everything the
-rich variant states outright can be recovered by replaying the stream, so score
-validation works either way, and only the yaku/fu cross-checks are skipped.
+This document describes the format as the wider MJAI ecosystem writes it.
+[`MJAI_DIALECT.md`](MJAI_DIALECT.md) specifies exactly what jansou reads and writes.
+
+Two variants are covered.
+The rich variant, produced by `mjai-reviewer` / `mortal`, carries score-detail fields (yaku list, fu, winning tile).
+The lean variant carries only `deltas` on a win, and a replay of the stream recovers the winning hand and the value.
 
 Three- and four-player games are both covered; sanma adds the `kita` event.
 
@@ -58,8 +59,8 @@ Every tile is a short string. There is no integer encoding.
 | Unknown/masked  | `?`                                                       |
 
 - Honors are uppercase: East / South / West / North / Haku (白, P) / Hatsu
-  (發, F) / Chun (中, C). Some MJAI variants use `1z`-`7z` instead;
-  parsers should accept either. This spec emits the uppercase form.
+  (發, F) / Chun (中, C). Some MJAI variants use `1z`-`7z` instead.
+  jansou reads and writes only the uppercase form.
 - `?` appears in event streams that mask other players' hands (e.g. the
   perspective of one agent). For E2E validation we expect *full-information*
   logs where `?` does not occur.
@@ -69,7 +70,7 @@ Every tile is a short string. There is no integer encoding.
 ## Game-info events
 
 These appear once at the start and once at the end. The fields named
-*optional* below are honored when present but not required.
+*optional* below are not required.
 
 ### `start_game`
 
@@ -286,7 +287,7 @@ event type.
   "target": 2,                       // dealt-in player; equals actor for tsumo
   "pai": "5m",                       // winning tile
   "uradora_markers": ["5p"],         // optional, riichi-only; absent if no riichi
-                                     // (mortal / akochan use `ura_markers`; both accepted)
+                                     // (mortal / akochan use `ura_markers`)
   "hora_tehais": ["1m","2m","3m",...,"5m"],  // optional; full 14-tile winning shape
   "yakus": [                         // optional; rich-variant only
     {"name": "menzentsumo", "han": 1},
@@ -334,58 +335,9 @@ For the second and later `hora` of a multi-ron, use `honba = 0`.
 
 #### Yaku names
 
-The library compares against canonical English names (`riichi`, `pinfu`,
-`tanyao`, `menzen_tsumo`, …). MJAI yaku names are commonly written without
-the underscore (`menzentsumo`, `chitoitsu`, `junchantaiyao`, …). The
-parser maps the common spellings to canonical names; unrecognized names are
-left untouched and will surface as a yaku-set mismatch in the validator.
-
-Frequently encountered MJAI → canonical mappings (non-exhaustive):
-
-| MJAI name              | Canonical                |
-|------------------------|--------------------------|
-| `menzentsumo`          | `menzen_tsumo`           |
-| `riichi`               | `riichi`                 |
-| `ippatsu`              | `ippatsu`                |
-| `pinfu`                | `pinfu`                  |
-| `tanyao`               | `tanyao`                 |
-| `iipeikou`             | `ippeiko`                |
-| `yakuhai` / `haku` / `hatsu` / `chun` / `bakaze N` / `jikaze N` | `yakuhai` |
-| `chanta`               | `chanta`                 |
-| `rinshan` / `rinshan_kaihou` | `rinshan`          |
-| `chankan`              | `chankan`                |
-| `haitei`               | `haitei`                 |
-| `houtei`               | `houtei`                 |
-| `sanshoku` / `sanshoku_doujun` | `sanshoku_doujun` |
-| `sanshokudoukou`       | `sanshoku_doukou`        |
-| `ittsuu` / `ittsu`     | `ittsuu`                 |
-| `toitoi`               | `toitoi`                 |
-| `sanankou`             | `sanankou`               |
-| `sankantsu`            | `sankantsu`              |
-| `honroutou`            | `honroutou`              |
-| `shousangen`           | `shousangen`             |
-| `honitsu`              | `honitsu`                |
-| `junchan` / `junchantaiyao` | `junchan`           |
-| `ryanpeikou`           | `ryanpeikou`             |
-| `chinitsu`             | `chinitsu`               |
-| `dora`                 | `dora`                   |
-| `akadora` / `aka`      | `aka_dora`               |
-| `uradora`              | `ura_dora`               |
-| `kokushimusou` / `kokushi` | `kokushi`            |
-| `suuankou`             | `suuankou`               |
-| `daisangen`            | `daisangen`              |
-| `shousuushi` / `shousuushii` | `shousuushi`       |
-| `daisuushi` / `daisuushii`   | `daisuushi`        |
-| `tsuuiisou`            | `tsuuiisou`              |
-| `chinroutou`           | `chinroutou`             |
-| `ryuuiisou`            | `ryuuiisou`              |
-| `chuurenpoutou` / `chuuren` | `chuuren`           |
-| `daburu_riichi` / `dabururiichi` | `double_riichi`|
-
-Yakuman variants (`suuankou_tanki`, `kokushi_juusan`, `chuuren_junsei`,
-double-yakuman `daisuushi_dora`, etc.) collapse onto their base yaku — the
-library doesn't model them as distinct yaku and applies the double-yakuman
-multiplier through the ruleset.
+Yaku names are not standardized across producers.
+They are commonly written without underscores (`menzentsumo`, `chitoitsu`, `junchantaiyao`), and several yaku have more than one spelling (`ittsuu` / `ittsu`, `kokushimusou` / `kokushi`, `akadora` / `aka`).
+jansou does not read `yakus`.
 
 ### `ryukyoku`
 
@@ -404,8 +356,8 @@ multiplier through the ruleset.
 `fanpai` (exhaustive), `kyuushuukyuuhai`, `suufon_renda`, `suukan_sanra`,
 `suuchariichi`, `sanchaho`, and `nagashi_mangan`, real logs carry spellings
 such as `exhaustive_draw` and `kyushu_kyuhai`, and even free-form abort text
-like `"Error: Illegal Action by Player 3"`. Treat `reason` as an opaque label,
-and fall back to "exhaustive" when it is absent.
+like `"Error: Illegal Action by Player 3"`. Some sources omit `reason`.
+[`MJAI_DIALECT.md`](MJAI_DIALECT.md#ryukyoku) lists the spellings that jansou normalizes and how it classifies a draw without a reason.
 
 In `tehais`, a non-null entry marks a tenpai seat and `null` a noten one.
 
@@ -421,9 +373,9 @@ For E2E score validation, only the following needs to land in an
   matching `hora`.
 - **Open melds** — accumulated chi/pon/daiminkan/ankan/kakan events for the
   winner.
-- **Winning tile** — `hora.pai` when present; otherwise the last `tsumo` for a
-  self-draw, or the robbed `kakan` / `kita` tile, or the last `dahai`, for a
-  ron. Red status is carried by the suffix (`5mr` etc.).
+- **Winning tile** — the last `tsumo` for a self-draw, or the robbed `kakan` /
+  `kita` tile, or the last `dahai`, for a ron. `hora.pai` is not read. Red status
+  is carried by the suffix (`5mr` etc.).
 - **Win context** — built from observed events: riichi (`reach` before `hora`
   for that player), double riichi (riichi declared in the first uncalled
   round), ippatsu (riichi → no calls / kans → immediate hora), haitei / houtei
@@ -433,21 +385,11 @@ For E2E score validation, only the following needs to land in an
   or `ura_markers`, riichi only), the sanma nuki dora count (`kita` events),
   `honba`, and the deposits at round start (`start_kyoku.kyotaku`).
 - **Expected value** — recovered from `hora.deltas` as shown above. `hora.fu`,
-  `hora.fan`, and `hora.yakus` are cross-checked when the producer supplies
-  them.
+  `hora.fan`, and `hora.yakus` are not read.
 
 For multi-ron rounds, only the first `hora` carries the honba bonus and the
 deposits (matching the mjlog / Tenhou-JSON convention); subsequent winners drop
 their `honba` and deposits to 0.
-
----
-
-## Out of scope
-
-- MJAI variants without `yakus` / `fu` in `hora` — supported, but the yaku/fu
-  assertions are skipped.
-- `start_game.rule` — read but otherwise unused; the ruleset is pinned to a
-  preset chosen by player count.
 
 ---
 
