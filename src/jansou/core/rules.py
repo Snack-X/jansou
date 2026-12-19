@@ -81,7 +81,9 @@ class Rules:
         pao_honba_to_liable: Whether the liable player pays the honba on a
             liable ron; the discarder pays it otherwise.
         allow_negative_scores: Whether play continues once a player is below zero.
-        agari_yame: Whether a leading dealer may end the game on a win.
+        agari_yame: Whether the game ends when a leading dealer keeps the deal in
+            the last round, on a win or ready at an exhaustive draw. An abortive
+            draw never ends it.
         sudden_death: Whether a tied or below-target game goes to overtime.
         rank_ties_shared: Whether tied players split their placement points.
         leftover_deposits_to_first: Whether leftover riichi deposits go to first.

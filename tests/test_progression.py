@@ -14,8 +14,10 @@ from jansou.game.progression import (
 )
 
 
-def outcome(*, winners: tuple[int, ...] = (), dealer_repeats: bool = False, is_draw: bool = False) -> DealOutcome:
-    return DealOutcome(winners=winners, dealer_repeats=dealer_repeats, is_draw=is_draw)
+def outcome(
+    *, winners: tuple[int, ...] = (), dealer_repeats: bool = False, is_draw: bool = False, is_abortive: bool = False
+) -> DealOutcome:
+    return DealOutcome(winners=winners, dealer_repeats=dealer_repeats, is_draw=is_draw, is_abortive=is_abortive)
 
 
 def pos(dealer: int, wind: Wind, number: int, honba: int = 0) -> Position:
@@ -143,4 +145,40 @@ class TestAgariYame:
             rules,
             in_extension=False,
         )
+        assert step.position == pos(0, Wind.SOUTH, 4, honba=1)
+
+
+class TestTenpaiYame:
+    READY = outcome(dealer_repeats=True, is_draw=True)
+    LEADING = (40000, 20000, 20000, 20000)
+
+    def test_ready_dealer_stops_the_final_round(self) -> None:
+        step = advance(pos(0, Wind.SOUTH, 4), self.READY, list(self.LEADING), Rules(), in_extension=False)
+        assert step.position is None
+
+    def test_ready_dealer_stops_an_extension_round(self) -> None:
+        step = advance(pos(0, Wind.WEST, 1), self.READY, list(self.LEADING), Rules(), in_extension=True)
+        assert step.position is None
+        assert step.in_extension
+
+    def test_no_stop_before_the_final_round(self) -> None:
+        step = advance(pos(0, Wind.SOUTH, 3), self.READY, list(self.LEADING), Rules(), in_extension=False)
+        assert step.position == pos(0, Wind.SOUTH, 3, honba=1)
+
+    def test_no_stop_on_an_abortive_draw(self) -> None:
+        aborted = outcome(dealer_repeats=True, is_draw=True, is_abortive=True)
+        step = advance(pos(0, Wind.SOUTH, 4), aborted, list(self.LEADING), Rules(), in_extension=False)
+        assert step.position == pos(0, Wind.SOUTH, 4, honba=1)
+
+    def test_no_stop_when_dealer_not_first(self) -> None:
+        step = advance(pos(0, Wind.SOUTH, 4), self.READY, [20000, 40000, 20000, 20000], Rules(), in_extension=False)
+        assert step.position == pos(0, Wind.SOUTH, 4, honba=1)
+
+    def test_no_stop_below_target(self) -> None:
+        step = advance(pos(0, Wind.SOUTH, 4), self.READY, [26000, 25000, 25000, 24000], Rules(), in_extension=False)
+        assert step.position == pos(0, Wind.SOUTH, 4, honba=1)
+
+    def test_stop_off_by_flag(self) -> None:
+        rules = Rules(agari_yame=False)
+        step = advance(pos(0, Wind.SOUTH, 4), self.READY, list(self.LEADING), rules, in_extension=False)
         assert step.position == pos(0, Wind.SOUTH, 4, honba=1)

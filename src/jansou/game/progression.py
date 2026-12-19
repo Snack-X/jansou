@@ -98,9 +98,9 @@ def advance(
     honba = next_honba(position.honba, outcome)
     if not rules.allow_negative_scores and any(score < 0 for score in scores):
         return Advance(None, in_extension=in_extension)
-    dealer_won = bool(outcome.winners) and position.dealer in outcome.winners
     if outcome.dealer_repeats:
-        if _agari_yame_ends(position, scores, rules, dealer_won=dealer_won, in_extension=in_extension):
+        # An abortive draw also repeats the dealer, but the game always plays on.
+        if not outcome.is_abortive and _agari_yame_ends(position, scores, rules, in_extension=in_extension):
             return Advance(None, in_extension=in_extension)
         repeated = Position(position.dealer, position.round_wind, position.round_number, honba)
         return Advance(repeated, in_extension=in_extension)
@@ -117,11 +117,12 @@ def _final_wind_last(position: Position, rules: Rules) -> bool:
     return position.round_wind is rules.game_length and position.round_number == rules.player_count
 
 
-def _agari_yame_ends(
-    position: Position, scores: list[int], rules: Rules, *, dealer_won: bool, in_extension: bool
-) -> bool:
-    """Whether a dealer win stops the game in the final or an extension round."""
-    if not (rules.agari_yame and dealer_won):
+def _agari_yame_ends(position: Position, scores: list[int], rules: Rules, *, in_extension: bool) -> bool:
+    """Whether a dealer who keeps the deal stops the game in the final or an extension round.
+
+    The caller passes only a repeat on a dealer win or on a ready dealer at an exhaustive draw.
+    """
+    if not rules.agari_yame:
         return False
     if not (in_extension or _final_wind_last(position, rules)):
         return False
