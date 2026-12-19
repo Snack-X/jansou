@@ -10,7 +10,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from jansou.analysis.decompose import is_complete
+from jansou.analysis.decompose import GroupType, decompose, is_complete
 from jansou.analysis.shanten import shanten_counts
 from jansou.core.hand import FULL_HAND_SIZE, SET_SIZE
 from jansou.core.tiles import TILES_PER_KIND, Tile, TileKind, counts_by_kind, kinds_in_play
@@ -100,3 +100,25 @@ def completes(concealed: Iterable[Tile], melds: tuple[Meld, ...], candidate: Til
         ``True`` if the candidate's kind is among the hand's waits.
     """
     return candidate.kind in waits_counts(counts_by_kind(concealed), melds, player_count=player_count)
+
+
+def always_triplet(
+    concealed: Iterable[Tile], melds: tuple[Meld, ...], kind: TileKind, *, player_count: int = 4
+) -> bool:
+    """Whether every reading of every completed hand holds a kind as a triplet.
+
+    Args:
+        concealed: The concealed tiles of the ready hand.
+        melds: The called melds the hand holds.
+        kind: The kind to look for.
+        player_count: The number of players, which fixes the kinds in play.
+
+    Returns:
+        ``True`` if no reading on any wait uses the kind outside a triplet.
+    """
+    concealed = tuple(concealed)
+    return all(
+        any(group.type is GroupType.TRIPLET and group.kind is kind for group in reading.groups)
+        for wait in waits_counts(counts_by_kind(concealed), melds, player_count=player_count)
+        for reading in decompose((*concealed, Tile(wait)), melds, Tile(wait))
+    )

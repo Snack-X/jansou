@@ -316,6 +316,47 @@ class TestKanGating:
         assert ClosedKan(TileKind.M5) not in self_actions(state)
 
 
+def _offers_riichi_kan(hand: str, drawn: str, rules: Rules) -> bool:
+    state = _four(hand, drawn=drawn, rules=rules)
+    state.players[0].riichi = True
+    return ClosedKan(parse_mpsz(drawn)[0].kind) in self_actions(state)
+
+
+class TestRiichiKanComposition:
+    @pytest.mark.parametrize(
+        ("hand", "drawn"),
+        [
+            ("1113444m345p234s", "1m"),  # 2m also reads 11m 123m 444m
+            ("33345666m34455s", "3m"),  # 3s also reads 33m 345m 666m
+            ("1112344467m234s", "1m"),  # RMU's own example of a refused kan
+            ("1112344467m234s", "4m"),
+            ("2224555m123p789s", "2m"),  # RMU: the closed wait on 3m goes, but 345m 55m still takes it
+        ],
+    )
+    def test_kan_that_keeps_only_the_waits(self, hand: str, drawn: str) -> None:
+        assert _offers_riichi_kan(hand, drawn, Rules())
+        assert not _offers_riichi_kan(hand, drawn, Rules(riichi_kan_keeps_composition=True))
+
+    @pytest.mark.parametrize(
+        ("hand", "drawn"),
+        [
+            ("555m123p456p789p2s", "5m"),
+            ("1112245678999m", "1m"),  # RMU's own example of an allowed kan
+        ],
+    )
+    def test_kan_that_keeps_the_composition(self, hand: str, drawn: str) -> None:
+        assert _offers_riichi_kan(hand, drawn, Rules())
+        assert _offers_riichi_kan(hand, drawn, Rules(riichi_kan_keeps_composition=True))
+
+    def test_kan_that_changes_the_waits_stays_refused(self) -> None:
+        assert not _offers_riichi_kan("3334m123p456p789s", "3m", Rules())
+        assert not _offers_riichi_kan("3334m123p456p789s", "3m", Rules(riichi_kan_keeps_composition=True))
+
+    def test_no_effect_without_the_kan_flag(self) -> None:
+        rules = Rules(closed_kan_after_riichi=False, riichi_kan_keeps_composition=True)
+        assert not _offers_riichi_kan("555m123p456p789p2s", "5m", rules)
+
+
 class TestRiichiGating:
     def test_riichi_locked_nuki_on_drawn_north(self) -> None:
         state = build(["123p456p789p1122s", "", ""], player_count=3, drawn="4z", rules=Rules(player_count=3))

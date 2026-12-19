@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from jansou.analysis.shanten import shanten
-from jansou.analysis.waits import completes, waits, waits_counts
+from jansou.analysis.waits import always_triplet, completes, waits, waits_counts
 from jansou.core.hand import CallSource, Hand, Meld, MeldType
 from jansou.core.notation import parse_mpsz
 from jansou.core.tiles import SANMA_REMOVED_KINDS, YAOCHUU_KINDS, Tile, TileKind, counts_by_kind
@@ -95,3 +95,16 @@ class TestSanma:
         result = waits(hand, player_count=3)
         assert result == {TileKind.M9}
         assert result.isdisjoint(SANMA_REMOVED_KINDS)
+
+
+class TestAlwaysTriplet:
+    def test_triplet_in_every_reading(self) -> None:
+        assert always_triplet(parse_mpsz("555m123p456p789p2s"), (), TileKind.M5)
+
+    def test_second_reading_splits_the_triplet(self) -> None:
+        assert not always_triplet(parse_mpsz("1113444m345p234s"), (), TileKind.M1)
+
+    def test_beside_a_meld(self) -> None:
+        kan = Meld(MeldType.ANKAN, tuple(parse_mpsz("9999p")))
+        assert always_triplet(parse_mpsz("555m123p2s789s"), (kan,), TileKind.M5)
+        assert not always_triplet(parse_mpsz("1113444m345p"), (kan,), TileKind.M1)

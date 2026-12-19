@@ -48,6 +48,10 @@ class Rules:
             remain in the wall to draw again.
         riichi_without_tenpai: Whether riichi may be declared while not tenpai.
         closed_kan_after_riichi: Whether a closed kan is allowed after riichi.
+        riichi_kan_keeps_composition: Whether a closed kan after riichi must also
+            keep the composition of the sets: every reading of every win holds
+            the kan's tile as a triplet. It takes effect only with
+            ``closed_kan_after_riichi``.
         kuitan: Whether an open all-simples hand still scores tanyao.
         kuikae_ban: Whether swap-calling (kuikae) is forbidden.
         multiple_ron: Whether more than one player may ron the same discard.
@@ -117,6 +121,7 @@ class Rules:
     riichi_without_draw: bool = False
     riichi_without_tenpai: bool = False
     closed_kan_after_riichi: bool = True
+    riichi_kan_keeps_composition: bool = False
 
     # Call and win options.
     kuitan: bool = True
@@ -240,6 +245,7 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
     {
         "renmei": replace(
             _ASSOCIATION_BASE,
+            riichi_kan_keeps_composition=True,
             ura_dora=False,
             kan_dora=False,
             ippatsu=False,
@@ -248,6 +254,7 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
         ),
         "saikouisen": replace(
             _ASSOCIATION_BASE,
+            riichi_kan_keeps_composition=True,
             kiriage_mangan=True,
             kazoe_yakuman=False,
             pao_daisangen=False,
@@ -283,6 +290,7 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
         ),
         "kyokai": replace(
             _ASSOCIATION_BASE,
+            riichi_kan_keeps_composition=True,
             starting_points=25_000,
             kiriage_mangan=True,
             kazoe_yakuman=False,
@@ -291,12 +299,14 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
         ),
         "rmu": replace(
             _ASSOCIATION_BASE,
+            riichi_kan_keeps_composition=True,
             kiriage_mangan=True,
             pao_daisangen=False,
             pao_daisuushi=False,
         ),
         "m-league": replace(
             _ASSOCIATION_BASE,
+            riichi_kan_keeps_composition=True,
             starting_points=25_000,
             kiriage_mangan=True,
             kazoe_yakuman=False,
@@ -306,6 +316,7 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
         ),
         "saikyosen": replace(
             _ASSOCIATION_BASE,
+            riichi_kan_keeps_composition=True,
             kiriage_mangan=True,
             kazoe_yakuman=False,
             pao_suukantsu=True,

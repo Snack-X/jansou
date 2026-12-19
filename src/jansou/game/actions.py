@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from jansou.analysis.shanten import shanten_counts
-from jansou.analysis.waits import waits_counts
+from jansou.analysis.waits import always_triplet, waits_counts
 from jansou.core.hand import Hand, Meld, MeldType
 from jansou.core.rules import RIICHI_DEPOSIT
 from jansou.core.tiles import Tile, TileKind, counts_by_kind, suited_kind
@@ -330,7 +330,7 @@ def _riichi_locked_options(state: GameState, seat: int, drawn: Tile) -> list[Act
 
 
 def _riichi_closed_kans(state: GameState, seat: int) -> list[Action]:
-    """A closed kan on the just-drawn fourth copy that leaves the waits intact."""
+    """A closed kan on the just-drawn fourth copy that the riichi rules allow."""
     player = state.players[seat]
     if not state.rules.closed_kan_after_riichi or not _can_kan(state) or player.drawn is None:
         return []
@@ -338,6 +338,10 @@ def _riichi_closed_kans(state: GameState, seat: int) -> list[Action]:
     if counts_by_kind(player.concealed)[kind] != _KAN_HAND_TILES:
         return []
     if not _kan_preserves_waits(state, seat, kind):
+        return []
+    if state.rules.riichi_kan_keeps_composition and not always_triplet(
+        player.concealed, tuple(player.melds), kind, player_count=state.player_count
+    ):
         return []
     return [ClosedKan(kind)]
 

@@ -34,6 +34,8 @@ class TestDefaults:
         assert rules.noten_penalty_pool == 3000
         assert not rules.formal_tenpai
         assert not rules.karaten_tenpai
+        assert rules.closed_kan_after_riichi
+        assert not rules.riichi_kan_keeps_composition
         assert rules.ippatsu
         assert rules.dealer_repeat_on_tenpai
         assert rules.pao_daisangen
@@ -114,6 +116,10 @@ class TestPresets:
         assert not rules.kan_dora
         assert not rules.ippatsu
         assert rules.pao_suukantsu
+
+    def test_presets_with_the_kan_composition_rule(self) -> None:
+        strict = {name for name, rules in PRESETS.items() if rules.riichi_kan_keeps_composition}
+        assert strict == {"renmei", "saikouisen", "kyokai", "rmu", "m-league", "saikyosen"}
 
     def test_net_mahjong_base_via_tenhou(self) -> None:
         rules = preset("tenhou")
