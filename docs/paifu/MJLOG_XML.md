@@ -101,7 +101,8 @@ Begins a new round.
   - `dora_indicator`: tile id (0-135) of the initial dora indicator. Kan-dora
     indicators come later via `<DORA>` events.
 - `ten` — comma-separated per-seat scores at round start, in **units of 100
-  points**. A seat showing `250` means 25 000 points.
+  points**. A seat showing `250` means 25 000 points. In sanma the attribute
+  still holds four values, and the fourth is `0`.
 - `oya` — dealer seat index for *this* round (redundant with `round_id % 4`
   but always present).
 - `hai0` … `hai3` — comma-separated tile ids (0-135) for each player's
@@ -331,8 +332,9 @@ Three integers: `[fu, value, limit_kind]`.
 
 ### `sc`
 
-Eight (or six in sanma) ints: `s0, d0, s1, d1, s2, d2, s3, d3` where `sN` is
+Eight ints: `s0, d0, s1, d1, s2, d2, s3, d3` where `sN` is
 seat `N`'s post-payment score and `dN` is the delta. All in units of 100.
+In sanma the fourth pair is `0,0`, and so is the fourth pair of `owari`.
 Honba and riichi-stick payouts are folded into the deltas. The deltas sum to
 the deposits the winner sweeps, not to zero.
 
@@ -458,8 +460,9 @@ Attributes:
 | `kan4`    | four-kans-different-players abortive draw            |
 | `nm`      | nagashi mangan (tenpai/noten payments may be applied) |
 
-For exhaustive draws, only seats with `haiN` were tenpai. The standard
-3000-point pool is split per ruleset; the exact deltas appear in `sc`.
+For exhaustive draws, only seats with `haiN` were tenpai. The pool (3000
+points in yonma, 2000 in sanma) is split per ruleset; the exact deltas appear
+in `sc`.
 
 ---
 

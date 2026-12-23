@@ -111,6 +111,22 @@ class TestFinalStandings:
         assert paifu.final_scores is None
         assert paifu.final_points is None
 
+    def test_sanma_drops_the_empty_fourth_seat(self) -> None:
+        # A three-player log pads `ten` and `owari` with a fourth seat of zeros.
+        doc = (
+            '<mjloggm ver="2.3"><GO type="185" lobby="0"/><TAIKYOKU oya="0"/>'
+            f'<INIT seed="0,0,0,0,0,134" ten="350,350,350,0" oya="0" '
+            f'hai0="{_HAND0}" hai1="{_HAND1}" hai2="{_HAND2}"/>'
+            '<RYUUKYOKU ba="0,0" sc="350,20,350,-10,350,-10,0,0" hai0="0,1,2,3,4,5,6,7,8,9,10,11,12" '
+            'owari="370,42.0,340,-6.0,340,-36.0,0,0.0" />'
+            "</mjloggm>"
+        )
+        paifu = parse_mjlog(doc.encode())
+        assert paifu.player_count == 3
+        assert paifu.rounds[0].scores == (35000, 35000, 35000)
+        assert paifu.final_scores == (37000, 34000, 34000)
+        assert paifu.final_points == (42.0, -6.0, -36.0)
+
     def test_real_logs_state_their_standing(self, dataset: Path) -> None:
         for path in _sample(dataset, "mjlog/data/*/*gm-00a9-*.xml", 10):
             paifu = parse_mjlog(path)

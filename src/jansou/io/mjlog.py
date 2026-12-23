@@ -75,7 +75,7 @@ def parse_mjlog(source: str | Path | bytes) -> Paifu:
     if game_type & _NO_AKA_BIT:
         rules = replace(rules, aka_dora=False)
     rounds = _parse_rounds(root, player_count)
-    final_scores, final_points = _parse_standings(root)
+    final_scores, final_points = _parse_standings(root, player_count)
     return Paifu(
         rules=rules,
         player_count=player_count,
@@ -85,19 +85,20 @@ def parse_mjlog(source: str | Path | bytes) -> Paifu:
     )
 
 
-def _parse_standings(root: ET.Element) -> tuple[tuple[int, ...] | None, tuple[float, ...] | None]:
+def _parse_standings(root: ET.Element, player_count: int) -> tuple[tuple[int, ...] | None, tuple[float, ...] | None]:
     """The final standing from the closing element's ``owari`` attribute.
 
     The attribute alternates each seat's score in hundreds with the
-    platform's adjusted result; a truncated log carries none.
+    platform's adjusted result; a truncated log carries none. A three-player
+    log pads the attribute with an empty fourth seat, which is dropped.
     """
     owari = next((element.get("owari") for element in reversed(list(root)) if element.get("owari")), None)
     if owari is None:
         return None, None
     values = owari.split(",")
     return (
-        tuple(int(value) * _HUNDREDS for value in values[0::2]),
-        tuple(float(value) for value in values[1::2]),
+        tuple(int(value) * _HUNDREDS for value in values[0::2])[:player_count],
+        tuple(float(value) for value in values[1::2])[:player_count],
     )
 
 
@@ -136,7 +137,8 @@ def _build_round(elements: list[ET.Element], player_count: int) -> RoundLog:
     init = elements[0]
     seed = [int(value) for value in init.get("seed", "").split(",")]
     round_id, honba, riichi_sticks = seed[0], seed[1], seed[2]
-    scores = tuple(int(value) * _HUNDREDS for value in init.get("ten", "").split(","))
+    # A three-player log pads ``ten`` with an empty fourth seat.
+    scores = tuple(int(value) * _HUNDREDS for value in init.get("ten", "").split(","))[:player_count]
     hands = tuple(
         tuple(tile_from_136(int(index)) for index in (init.get(f"hai{seat}") or "").split(",") if index)
         for seat in range(player_count)
