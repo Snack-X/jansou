@@ -72,6 +72,10 @@ class TestValidation:
         with pytest.raises(ValueError, match="penalty pool"):
             Rules(noten_penalty_pool=1500)
 
+    def test_accepts_each_noten_pool(self) -> None:
+        for pool in (0, 2000, 3000):
+            assert Rules(noten_penalty_pool=pool).noten_penalty_pool == pool
+
 
 class TestPresets:
     def test_unknown_preset_is_an_error(self) -> None:
@@ -189,6 +193,10 @@ class TestPresets:
             assert rules.nuki_dora
             assert not rules.abort_suucha_riichi
             assert not rules.abort_suufon_renda
+
+    def test_tenhou_3p_moves_two_thousand_at_a_draw(self) -> None:
+        assert preset("tenhou-3p").noten_penalty_pool == 2000
+        assert preset("mahjong-soul-3p").noten_penalty_pool == 3000
 
     def test_tenhou_3p_keeps_tenhou_overrides(self) -> None:
         rules = preset("tenhou-3p")

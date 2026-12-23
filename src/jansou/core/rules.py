@@ -13,7 +13,7 @@ RIICHI_DEPOSIT = 1000
 _PLAYER_COUNTS = (3, 4)
 _HONBA_VALUES = (0, 100)
 _DOUBLE_WIND_FU_VALUES = (2, 4)
-_NOTEN_POOL_VALUES = (0, 3000)
+_NOTEN_POOL_VALUES = (0, 2000, 3000)
 
 
 @dataclass(frozen=True)
@@ -63,8 +63,8 @@ class Rules:
         abort_suucha_riichi: Whether four riichi declarations abort the hand.
         abort_suukaikan: Whether the fourth kan aborts the hand.
         abort_sanchahou: Whether a triple ron aborts the hand.
-        noten_penalty_pool: The no-tenpai payment pool at an exhaustive draw,
-            0 or 3000.
+        noten_penalty_pool: The no-tenpai payment pool at an exhaustive draw:
+            0, 2000 (Tenhou's three-player game) or 3000.
         formal_tenpai: Whether formal (shape-only) tenpai counts at a draw.
         karaten_tenpai: Whether a hand that is ready by shape, but whose every
             wait is held in full with copies in its own melds, counts as ready
@@ -177,7 +177,7 @@ class Rules:
         if self.double_wind_fu not in _DOUBLE_WIND_FU_VALUES:
             raise ValueError(f"double-wind pair fu must be 2 or 4, got {self.double_wind_fu}")
         if self.noten_penalty_pool not in _NOTEN_POOL_VALUES:
-            raise ValueError(f"no-tenpai penalty pool must be 0 or 3000, got {self.noten_penalty_pool}")
+            raise ValueError(f"no-tenpai penalty pool must be 0, 2000 or 3000, got {self.noten_penalty_pool}")
 
     @property
     def is_sanma(self) -> bool:
@@ -331,6 +331,7 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
             abort_suucha_riichi=False,
             abort_suufon_renda=False,
             nuki_dora=True,
+            noten_penalty_pool=2000,
             **_SANMA_SETUP,
         ),
         "mahjong-soul-3p": replace(

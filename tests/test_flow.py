@@ -6,7 +6,7 @@ import pytest
 
 from jansou.core.hand import CallSource, Hand, Meld, MeldType
 from jansou.core.notation import parse_mpsz
-from jansou.core.rules import Rules
+from jansou.core.rules import Rules, preset
 from jansou.core.tiles import Tile, TileKind, Wind, full_tile_set
 from jansou.game.actions import (
     AddedKan,
@@ -43,6 +43,7 @@ from jansou.game.flow import (
     _apply_wins,
     _find_liability,
     _is_yaku_ready,
+    _noten_deltas,
     _record_liability,
     _score_one_win,
     _WinRecord,
@@ -524,6 +525,18 @@ class TestKans:
         rec = Recorder()
         play_deal(state, decide, rec)
         assert len(rec.of(IndicatorReveal)) == 2  # one per kan; a single flag would drop one
+
+
+class TestNotenPayment:
+    @pytest.mark.parametrize(
+        ("ready", "expected"),
+        [({0}, [2000, -1000, -1000]), ({0, 2}, [1000, -2000, 1000]), ({0, 1, 2}, [0, 0, 0]), (set(), [0, 0, 0])],
+    )
+    def test_tenhou_sanma_moves_two_thousand(self, ready: set[int], expected: list[int]) -> None:
+        state = flow_state([_JUNK] * 3, player_count=3, rules=preset("tenhou-3p"))
+        deltas = [0, 0, 0]
+        _noten_deltas(state, frozenset(ready), deltas)
+        assert deltas == expected
 
 
 class TestSanma:
