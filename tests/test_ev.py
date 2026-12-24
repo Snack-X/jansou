@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from itertools import pairwise
 
 import pytest
@@ -428,6 +429,7 @@ def brute_points(
         seat_wind=valuation.seat_wind,
         is_tsumo=True,
         dora_indicators=valuation.dora_indicators,
+        nuki_count=valuation.nuki_count,
     )
 
     def worth(state: list[int], drawn: int) -> float:
@@ -563,6 +565,62 @@ class TestPointsContext:
         non_dealer = hand_outlook(hand, 0, 6, valuation=Valuation(rules=Rules(), seat_wind=Wind.SOUTH))
         dealer = hand_outlook(hand, 0, 6, valuation=Valuation(rules=Rules(), seat_wind=Wind.EAST))
         assert dealer.points[-1] > non_dealer.points[-1]
+
+
+class TestNorthsSetAside:
+    """A three-player seat's set-aside Norths, priced as the scoring prices them."""
+
+    HAND = "123p456p678s34p99s"  # a pinfu wait on 2p and 5p: 20 fu, 2 han on a self-draw
+    WEST = Tile(TileKind.WEST)
+
+    def points(self, nuki_count: int, *, nuki_dora: bool = True, indicators: tuple[Tile, ...] = ()) -> float:
+        rules = Rules(player_count=3, nuki_dora=nuki_dora)
+        valuation = Valuation(rules=rules, dora_indicators=indicators, seat_wind=Wind.SOUTH, nuki_count=nuki_count)
+        return hand_outlook(counts(self.HAND), 0, 6, player_count=3, valuation=valuation).points[-1]
+
+    @pytest.mark.parametrize(
+        ("nuki_count", "expected"),
+        [(0, 400 + 700), (1, 700 + 1300), (2, 1300 + 2600), (3, 2000 + 4000), (4, 3000 + 6000)],
+    )
+    def test_each_north_is_a_dora(self, nuki_count: int, expected: int) -> None:
+        assert self.points(nuki_count) == pytest.approx(expected)
+
+    def test_an_indicator_that_names_the_north_counts_them_again(self) -> None:
+        assert self.points(1, indicators=(self.WEST,)) == self.points(2)
+        assert self.points(1, indicators=(self.WEST, self.WEST)) == self.points(3)
+
+    def test_without_the_rule_only_an_indicator_counts_them(self) -> None:
+        assert self.points(2, nuki_dora=False) == self.points(0)
+        assert self.points(2, nuki_dora=False, indicators=(self.WEST,)) == self.points(2)
+
+    def test_matches_the_oracle(self) -> None:
+        hand = counts("123p456p678s13p99s")
+        valuation = Valuation(rules=preset("tenhou-3p"), dora_indicators=(self.WEST,), nuki_count=1)
+        result = hand_outlook(hand, 0, 1, player_count=3, valuation=valuation)
+        assert result.points[1] == pytest.approx(brute_points(hand, 0, 1, valuation, player_count=3))
+
+    def test_they_are_no_yaku(self) -> None:
+        pon = Meld(MeldType.PON, tuple(parse_mpsz("333z")), called=parse_mpsz("3z")[0], source=CallSource.KAMICHA)
+        valuation = Valuation(rules=preset("tenhou-3p"), melds=(pon,), seat_wind=Wind.SOUTH, nuki_count=3)
+        result = hand_outlook(counts("123p456p34s99p"), 1, 6, player_count=3, valuation=valuation)
+        assert result.win[-1] > 0.0
+        assert result.points[-1] == 0.0
+
+    def test_they_move_the_price_alone(self) -> None:
+        hand = counts("123p456p678s334p99s")
+        plain = Valuation(rules=preset("tenhou-3p"))
+        without = discard_outlooks(hand, 0, 6, player_count=3, valuation=plain)
+        having = discard_outlooks(hand, 0, 6, player_count=3, valuation=replace(plain, nuki_count=2))
+        assert having.keys() == without.keys()
+        for kind, result in having.items():
+            assert (result.ready, result.win) == (without[kind].ready, without[kind].win)
+            assert result.points[-1] > without[kind].points[-1]
+
+    @pytest.mark.parametrize(("mpsz", "nuki_count"), [(HAND, -1), (HAND, 5), ("123p456p678s3p444z", 2)])
+    def test_rejects_a_count_the_hand_leaves_no_room_for(self, mpsz: str, nuki_count: int) -> None:
+        valuation = Valuation(rules=preset("tenhou-3p"), nuki_count=nuki_count)
+        with pytest.raises(ValueError, match="norths set aside"):
+            hand_outlook(counts(mpsz), 0, 6, player_count=3, valuation=valuation)
 
 
 class TestPointsShape:

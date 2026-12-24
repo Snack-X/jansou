@@ -8,6 +8,8 @@ the native-backed results against the pure reference.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from jansou.analysis import _native
@@ -15,8 +17,8 @@ from jansou.analysis import shanten as shanten_module
 from jansou.analysis.ev import Valuation, hand_outlook
 from jansou.analysis.shanten import probe_shantens, shanten_counts
 from jansou.core.notation import parse_mpsz
-from jansou.core.rules import Rules
-from jansou.core.tiles import Tile, TileKind, counts_by_kind
+from jansou.core.rules import Rules, preset
+from jansou.core.tiles import Tile, TileKind, Wind, counts_by_kind
 
 _VALUATION = Valuation(rules=Rules(), dora_indicators=(Tile(TileKind.M1),))
 
@@ -97,6 +99,47 @@ def test_a_solver_without_native_pricing_matches(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(_native, "SOLVER", _CallerPricedSolver(_native.SOLVER))
     assert hand_outlook(hand, 0, 8, valuation=_VALUATION) == priced
     assert priced.points[-1] > 0
+
+
+class _NorthBlindSolver(_CallerPricedSolver):
+    """The solver of jansou-native 0.1.1: it prices completions, but its call takes no set-aside North."""
+
+    def __init__(self, solver: object) -> None:
+        super().__init__(solver)
+        self._priced = solver.priced_points_curve
+        self.priced_calls = 0
+
+    def priced_points_curve(self, *args: object) -> list[float]:
+        self.priced_calls += 1
+        return self._priced(*args)
+
+
+_SANMA_HAND = "123p456p78s11z234s"
+_NORTHS = Valuation(
+    rules=preset("tenhou-3p"), dora_indicators=(Tile(TileKind.WEST),), seat_wind=Wind.SOUTH, nuki_count=2
+)
+
+
+def test_set_aside_norths_match_pure(monkeypatch: pytest.MonkeyPatch) -> None:
+    hand = counts(_SANMA_HAND)
+    native = hand_outlook(hand, 0, 8, player_count=3, valuation=_NORTHS)
+    monkeypatch.setattr(_native, "SOLVER", None)
+    assert hand_outlook(hand, 0, 8, player_count=3, valuation=_NORTHS) == native
+    assert native.points[-1] > 0
+
+
+@pytest.mark.skipif(_native.SOLVER is None, reason="jansou-native is not installed")
+def test_a_solver_that_knows_no_north_matches(monkeypatch: pytest.MonkeyPatch) -> None:
+    hand = counts(_SANMA_HAND)
+    none_aside = replace(_NORTHS, nuki_count=0)
+    expected = [hand_outlook(hand, 0, 8, player_count=3, valuation=table) for table in (none_aside, _NORTHS)]
+    solver = _NorthBlindSolver(_native.SOLVER)
+    monkeypatch.setattr(_native, "SOLVER", solver)
+    assert hand_outlook(hand, 0, 8, player_count=3, valuation=none_aside) == expected[0]
+    assert solver.priced_calls == 1
+    assert hand_outlook(hand, 0, 8, player_count=3, valuation=_NORTHS) == expected[1]
+    assert solver.priced_calls == 1  # the Norths went to the pure pricing
+    assert expected[1].points[-1] > expected[0].points[-1]
 
 
 def test_a_red_mark_outside_the_native_domain_matches_pure(monkeypatch: pytest.MonkeyPatch) -> None:

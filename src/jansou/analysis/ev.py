@@ -107,6 +107,9 @@ class Valuation:
             valuation serves every candidate of a discard sweep, so a candidate
             that cuts its only marked five is priced with the red in the pond
             rather than rejected.
+        nuki_count: The number of North tiles the seat has set aside in
+            three-player play. They raise the price of a win alone: a caller
+            that counts visible tiles lists them there too.
     """
 
     rules: Rules
@@ -115,6 +118,7 @@ class Valuation:
     round_wind: Wind = Wind.EAST
     seat_wind: Wind = Wind.EAST
     red_fives: tuple[int, ...] = ()
+    nuki_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -413,6 +417,7 @@ def _value(state: tuple[int, ...], drawn: int, valuation: Valuation) -> float:
         seat_wind=valuation.seat_wind,
         is_tsumo=True,
         dora_indicators=valuation.dora_indicators,
+        nuki_count=valuation.nuki_count,
     )
     try:
         worth = float(score(_completed(state, drawn, valuation), Tile(TileKind(drawn)), context).payment.total)
@@ -513,11 +518,15 @@ def _check_valuation(concealed: list[int], num_melds: int, valuation: Valuation)
     rather than rejecting the candidate.
 
     Raises:
-        ValueError: If the called sets do not match the meld count, or a red
-            marking names a kind that is not a five or is not held.
+        ValueError: If the called sets do not match the meld count, if the
+            North tiles set aside are fewer than none or more than the hand
+            leaves, or if a red marking names a kind that is not a five or is
+            not held.
     """
     if len(valuation.melds) != num_melds:
         raise ValueError(f"valuation holds {len(valuation.melds)} melds, but the hand has {num_melds}")
+    if valuation.nuki_count and not 0 < valuation.nuki_count <= TILES_PER_KIND - concealed[TileKind.NORTH]:
+        raise ValueError(f"{valuation.nuki_count} norths set aside, but the hand holds {concealed[TileKind.NORTH]}")
     if not valuation.red_fives:
         return
     if len(valuation.red_fives) != NUM_KINDS:
@@ -563,6 +572,7 @@ def _native_pricing(valuation: Valuation) -> tuple[object, ...] | None:
         rules.kazoe_yakuman,
         rules.kiriage_mangan,
         rules.aka_dora,
+        rules.nuki_dora,
     )
     return (
         sum(1 << bit for bit, on in enumerate(switches) if on),
@@ -593,17 +603,23 @@ def _native_outlook(
 
     The native solver mirrors the pure sweeps' operation order, so the curves
     match the pure path. It also prices the winning completions, with a port
-    of ``_value`` that gives the same integers. A solver without that port, or
-    a valuation outside its domain, is priced by ``_value`` instead: the solver
+    of ``_value`` that gives the same integers. A solver without that port, one
+    whose port knows no set-aside North when the valuation holds some, or a
+    valuation outside its domain, is priced by ``_value`` instead: the solver
     lists the completions in a stable order and takes the worths back.
     """
     seen = list(visible) if visible is not None else [0] * NUM_KINDS
     ready, win = solver.solve(concealed, num_melds, max_draws, seen, player_count, beam)
     points: tuple[float, ...] = ()
     if valuation is not None:
-        pricing = _native_pricing(valuation) if hasattr(solver, "priced_points_curve") else None
+        # jansou-native 0.1.1 prices completions, but its call takes no set-aside North.
+        nuki = {"nuki_count": valuation.nuki_count} if valuation.nuki_count else {}
+        ported = hasattr(solver, "PRICES_NUKI" if nuki else "priced_points_curve")
+        pricing = _native_pricing(valuation) if ported else None
         if pricing is not None:
-            curve = solver.priced_points_curve(concealed, num_melds, max_draws, seen, pricing, player_count, beam)
+            curve = solver.priced_points_curve(
+                concealed, num_melds, max_draws, seen, pricing, player_count, beam, **nuki
+            )
         else:
             entries = solver.pricing_entries(concealed, num_melds, max_draws, player_count, beam)
             worths = [_value(tuple(state), int(kind), valuation) for state, kind in entries]

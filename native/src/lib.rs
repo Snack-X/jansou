@@ -63,7 +63,7 @@ impl ShantenKernel {
 /// A valuation as the Python side packs it; see `OutlookSolver::priced_points_curve`.
 type PackedPricing = (u32, u32, u32, u8, u8, Vec<u8>, Vec<u8>, Vec<(u8, u8, u8)>);
 
-fn unpack(packed: PackedPricing) -> PyResult<pricing::Pricing> {
+fn unpack(packed: PackedPricing, nuki_count: u32) -> PyResult<pricing::Pricing> {
     let (flags, double_wind_fu, player_count, round_wind, seat_wind, indicators, red_fives, melds) =
         packed;
     pricing::Pricing::new(
@@ -75,6 +75,7 @@ fn unpack(packed: PackedPricing) -> PyResult<pricing::Pricing> {
         &red_fives,
         &melds,
     )
+    .and_then(|pricing| pricing.with_nuki(nuki_count))
     .map_err(PyValueError::new_err)
 }
 
@@ -83,14 +84,20 @@ fn unpack(packed: PackedPricing) -> PyResult<pricing::Pricing> {
 /// The price `OutlookSolver.priced_points_curve` gives each winning completion,
 /// exposed so that it can be checked against the Python pricing one hand at a time.
 #[pyfunction]
-fn completion_worth(pricing: PackedPricing, counts: Vec<u8>, drawn: u8) -> PyResult<u32> {
+#[pyo3(signature = (pricing, counts, drawn, nuki_count=0))]
+fn completion_worth(
+    pricing: PackedPricing,
+    counts: Vec<u8>,
+    drawn: u8,
+    nuki_count: u32,
+) -> PyResult<u32> {
     let counts = as_counts(&counts)?;
     if drawn as usize >= shanten::NUM_KINDS || counts[drawn as usize] >= 4 {
         return Err(PyValueError::new_err(format!(
             "kind {drawn} cannot be drawn into this hand"
         )));
     }
-    Ok(unpack(pricing)?.worth(&counts, drawn))
+    Ok(unpack(pricing, nuki_count)?.worth(&counts, drawn))
 }
 
 /// The single-player outlook solver, a native port of `jansou.analysis.ev`.
@@ -108,6 +115,10 @@ struct OutlookSolver {
 
 #[pymethods]
 impl OutlookSolver {
+    /// Marks a solver whose `priced_points_curve` takes `nuki_count`; 0.1.1 has no such argument.
+    #[classattr]
+    const PRICES_NUKI: bool = true;
+
     #[new]
     fn new(payload: &[u8]) -> PyResult<Self> {
         outlook::Solver::from_payload(payload)
@@ -188,8 +199,9 @@ impl OutlookSolver {
     /// `pricing` packs the valuation: the rule flags, the double-wind pair fu,
     /// the rules' player count, the round and seat winds, the dora indicator
     /// kinds, the red fives per kind (or none), and each meld as its code,
-    /// lowest kind and red count.
-    #[pyo3(signature = (counts, num_melds, max_draws, visible, pricing, player_count=4, beam=None))]
+    /// lowest kind and red count. `nuki_count` is the number of Norths the
+    /// seat has set aside.
+    #[pyo3(signature = (counts, num_melds, max_draws, visible, pricing, player_count=4, beam=None, nuki_count=0))]
     #[allow(clippy::too_many_arguments)]
     fn priced_points_curve(
         &mut self,
@@ -200,8 +212,9 @@ impl OutlookSolver {
         pricing: PackedPricing,
         player_count: u8,
         beam: Option<u32>,
+        nuki_count: u32,
     ) -> PyResult<Vec<f64>> {
-        let pricing = unpack(pricing)?;
+        let pricing = unpack(pricing, nuki_count)?;
         self.solver
             .priced_points_curve(
                 &as_counts(&counts)?,

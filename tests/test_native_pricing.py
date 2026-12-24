@@ -11,6 +11,7 @@ from __future__ import annotations
 import random
 import zlib
 from collections import Counter
+from dataclasses import replace
 
 import jansou_native
 import pytest
@@ -205,7 +206,20 @@ def _case(rng: random.Random) -> tuple[Valuation, tuple[int, ...], int] | None:
 
 
 def _native_worth(valuation: Valuation, state: tuple[int, ...], drawn: int) -> int:
-    return jansou_native.completion_worth(_native_pricing(valuation), list(state), drawn)
+    return jansou_native.completion_worth(_native_pricing(valuation), list(state), drawn, valuation.nuki_count)
+
+
+def _with_norths(rng: random.Random, valuation: Valuation, state: tuple[int, ...]) -> Valuation:
+    """The same three-player table with Norths set aside, and at times an indicator that names them."""
+    melded = sum(tile.kind is TileKind.NORTH for meld in valuation.melds for tile in meld.tiles)
+    left = max(4 - state[TileKind.NORTH] - melded, 0)
+    wests = (Tile(TileKind.WEST),) * rng.choice([0, 0, 1, 2])
+    return replace(
+        valuation,
+        rules=replace(valuation.rules, nuki_dora=rng.random() < 0.7),
+        dora_indicators=valuation.dora_indicators + wests,
+        nuki_count=rng.randrange(left + 1),
+    )
 
 
 def _tally(tally: Counter, valuation: Valuation, state: tuple[int, ...], drawn: int) -> None:
@@ -216,6 +230,7 @@ def _tally(tally: Counter, valuation: Valuation, state: tuple[int, ...], drawn: 
         seat_wind=valuation.seat_wind,
         is_tsumo=True,
         dora_indicators=valuation.dora_indicators,
+        nuki_count=valuation.nuki_count,
     )
     try:
         result = score(_completed(state, drawn, valuation), Tile(TileKind(drawn)), context)
@@ -229,6 +244,8 @@ def _tally(tally: Counter, valuation: Valuation, state: tuple[int, ...], drawn: 
     tally[f"{result.fu.total} fu"] += 1
     tally["red five"] += bool(result.dora.aka)
     tally["dora"] += bool(result.dora.dora)
+    tally[f"{result.dora.nuki} nuki dora"] += 1
+    tally["norths without the rule"] += bool(valuation.nuki_count) and not valuation.rules.nuki_dora
     tally["several yakuman"] += result.is_yakuman and len(result.yaku) > 1
     for value in result.yaku:
         tally[value.yaku] += 1
@@ -239,6 +256,7 @@ def _tally(tally: Counter, valuation: Valuation, state: tuple[int, ...], drawn: 
 
 def test_worths_match_the_pure_pricing() -> None:
     rng = random.Random(_SEED)
+    norths = random.Random(_SEED + 1)
     tally: Counter = Counter()
     cases = 0
     while cases < _CASES:
@@ -247,10 +265,14 @@ def test_worths_match_the_pure_pricing() -> None:
             continue
         cases += 1
         valuation, state, drawn = case
-        ev._VALUES.clear()
-        expected = _value(state, drawn, valuation)
-        assert float(_native_worth(valuation, state, drawn)) == expected, (valuation, state, drawn)
-        _tally(tally, valuation, state, drawn)
+        tables = [valuation]
+        if valuation.rules.is_sanma:
+            tables.append(_with_norths(norths, valuation, state))
+        for table in tables:
+            ev._VALUES.clear()
+            expected = _value(state, drawn, table)
+            assert float(_native_worth(table, state, drawn)) == expected, (table, state, drawn)
+            _tally(tally, table, state, drawn)
     # The sample must reach everything the pricing can meet, or equality proves little.
     wanted = [
         *_REACHABLE,
@@ -269,6 +291,8 @@ def test_worths_match_the_pure_pricing() -> None:
         "110 fu",
         "red five",
         "dora",
+        *(f"{norths} nuki dora" for norths in range(5)),
+        "norths without the rule",
         "several yakuman",
         "double KOKUSHI",
         "double SUUANKOU",
@@ -370,6 +394,12 @@ def test_malformed_pricing_is_rejected(position: int, value: object, message: st
     packed[position] = value
     with pytest.raises(ValueError, match=message):
         jansou_native.completion_worth(tuple(packed), counts("123m456p789s1122z"), TileKind.EAST)
+
+
+def test_a_fifth_north_is_rejected() -> None:
+    packed = _native_pricing(Valuation(rules=Rules()))
+    with pytest.raises(ValueError, match="at most 4 norths"):
+        jansou_native.completion_worth(packed, counts("123m456p789s1122z"), TileKind.EAST, 5)
 
 
 def test_an_impossible_draw_is_rejected() -> None:

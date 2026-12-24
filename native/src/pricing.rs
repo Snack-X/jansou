@@ -14,10 +14,12 @@ use crate::shanten::NUM_KINDS;
 
 const SUITED_KINDS: usize = 27;
 const EAST: u8 = 27;
+const NORTH: u8 = 30;
 const HAKU: u8 = 31;
 const SET_SIZE: u32 = 3;
 const PAIR_SIZE: u8 = 2;
 const MAX_MELDS: usize = 4;
+const MAX_NUKI: u32 = 4;
 const COMPLETE_SIZE: u32 = 14;
 const MANGAN_BASE: u32 = 2000;
 const YAKUMAN_BASE: u32 = 8000;
@@ -62,10 +64,13 @@ pub struct Pricing {
     kazoe_yakuman: bool,
     kiriage_mangan: bool,
     aka_dora: bool,
+    nuki_dora: bool,
     double_wind_fu: u32,
     round_wind: u8,
     seat_wind: u8,
     dora: Vec<u8>,
+    /// The dora han of the Norths set aside, which are outside the hand's tiles.
+    nuki_han: u32,
     red_fives: Counts,
     melds: Vec<Set>,
     meld_counts: Counts,
@@ -80,6 +85,7 @@ pub const FLAG_MULTIPLE_YAKUMAN: u32 = 1 << 2;
 pub const FLAG_KAZOE_YAKUMAN: u32 = 1 << 3;
 pub const FLAG_KIRIAGE_MANGAN: u32 = 1 << 4;
 pub const FLAG_AKA_DORA: u32 = 1 << 5;
+pub const FLAG_NUKI_DORA: u32 = 1 << 6;
 
 /// The meld codes of `Pricing::new`: a chii, a pon, an open or added kan, a closed kan.
 const MELD_CHII: u8 = 0;
@@ -221,16 +227,33 @@ impl Pricing {
             kazoe_yakuman: flags & FLAG_KAZOE_YAKUMAN != 0,
             kiriage_mangan: flags & FLAG_KIRIAGE_MANGAN != 0,
             aka_dora: flags & FLAG_AKA_DORA != 0,
+            nuki_dora: flags & FLAG_NUKI_DORA != 0,
             double_wind_fu,
             round_wind: EAST + winds.0,
             seat_wind: EAST + winds.1,
             dora,
+            nuki_han: 0,
             red_fives: marked,
             melds: sets,
             meld_counts,
             meld_reds,
             menzen,
         })
+    }
+
+    /// The same table with `count` Norths set aside.
+    ///
+    /// Each is a dora under the nuki-dora rule, and one more for every
+    /// indicator that designates the North.
+    pub fn with_nuki(mut self, count: u32) -> Result<Pricing, String> {
+        if count > MAX_NUKI {
+            return Err(format!(
+                "at most {MAX_NUKI} norths can be set aside, got {count}"
+            ));
+        }
+        let designated = self.dora.iter().filter(|&&kind| kind == NORTH).count() as u32;
+        self.nuki_han = count * (designated + self.nuki_dora as u32);
+        Ok(self)
     }
 
     /// What the completion pays its winner, or zero when no reading carries a yaku.
@@ -585,7 +608,8 @@ impl Whole {
             .dora
             .iter()
             .map(|&kind| all[kind as usize] as u32)
-            .sum();
+            .sum::<u32>()
+            + pricing.nuki_han;
         if pricing.aka_dora {
             dora += pricing.meld_reds;
             for (kind, &marked) in pricing.red_fives.iter().enumerate() {
@@ -770,6 +794,35 @@ mod tests {
     }
 
     #[test]
+    fn norths_set_aside_are_dora() {
+        // 123p 456p 678s 34p 99s, drawing 2p on the south seat: 20 fu, 2 han before the Norths.
+        let hand = state(&[9, 10, 11, 12, 13, 14, 23, 24, 25, 11, 12, 26, 26]);
+        let table = |flags, indicators: &[u8], count| {
+            Pricing::new(flags, 4, 3, (0, 1), indicators, &[], &[])
+                .unwrap()
+                .with_nuki(count)
+                .unwrap()
+                .worth(&hand, 10)
+        };
+        assert_eq!(table(FLAG_NUKI_DORA, &[], 0), 400 + 700);
+        assert_eq!(table(FLAG_NUKI_DORA, &[], 1), 700 + 1300);
+        assert_eq!(table(FLAG_NUKI_DORA, &[], 2), 1300 + 2600);
+        // The West indicator designates the North, with the nuki-dora rule or without it.
+        assert_eq!(table(FLAG_NUKI_DORA, &[29], 1), 1300 + 2600);
+        assert_eq!(table(0, &[29], 1), 700 + 1300);
+        assert_eq!(table(0, &[], 2), 400 + 700);
+    }
+
+    #[test]
+    fn a_north_set_aside_is_no_yaku() {
+        // The open hand without a yaku of the test above, in the three-player game.
+        let hand = state(&[9, 10, 11, 12, 13, 14, 20, 21, 17, 17]);
+        let table =
+            Pricing::new(FLAG_NUKI_DORA, 4, 3, (0, 1), &[], &[], &[(MELD_PON, 29, 0)]).unwrap();
+        assert_eq!(table.with_nuki(3).unwrap().worth(&hand, 19), 0);
+    }
+
+    #[test]
     fn an_incomplete_hand_is_worth_nothing() {
         let hand = state(&[0, 1, 2, 12, 13, 14, 20, 21, 17, 17, 27, 28, 29]);
         assert_eq!(pricing(0, &[], &[]).worth(&hand, 19), 0);
@@ -796,5 +849,6 @@ mod tests {
         assert!(Pricing::new(0, 4, 4, (0, 0), &[], &[], &[(MELD_CHII, 7, 0)]).is_err());
         assert!(Pricing::new(0, 4, 4, (0, 0), &[], &[], &[(9, 0, 0)]).is_err());
         assert!(Pricing::new(0, 4, 4, (0, 0), &[], &[], &[(MELD_PON, 0, 0); 5]).is_err());
+        assert!(pricing(0, &[], &[]).with_nuki(5).is_err());
     }
 }
