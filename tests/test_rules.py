@@ -194,9 +194,10 @@ class TestPresets:
             assert not rules.abort_suucha_riichi
             assert not rules.abort_suufon_renda
 
-    def test_tenhou_3p_moves_two_thousand_at_a_draw(self) -> None:
+    def test_three_player_presets_move_two_thousand_at_a_draw(self) -> None:
         assert preset("tenhou-3p").noten_penalty_pool == 2000
-        assert preset("mahjong-soul-3p").noten_penalty_pool == 3000
+        assert preset("mahjong-soul-3p").noten_penalty_pool == 2000
+        assert preset("mahjong-soul").noten_penalty_pool == 3000
 
     def test_tenhou_3p_keeps_tenhou_overrides(self) -> None:
         rules = preset("tenhou-3p")

@@ -528,12 +528,13 @@ class TestKans:
 
 
 class TestNotenPayment:
+    @pytest.mark.parametrize("name", ["tenhou-3p", "mahjong-soul-3p"])
     @pytest.mark.parametrize(
         ("ready", "expected"),
         [({0}, [2000, -1000, -1000]), ({0, 2}, [1000, -2000, 1000]), ({0, 1, 2}, [0, 0, 0]), (set(), [0, 0, 0])],
     )
-    def test_tenhou_sanma_moves_two_thousand(self, ready: set[int], expected: list[int]) -> None:
-        state = flow_state([_JUNK] * 3, player_count=3, rules=preset("tenhou-3p"))
+    def test_platform_sanma_moves_two_thousand(self, name: str, ready: set[int], expected: list[int]) -> None:
+        state = flow_state([_JUNK] * 3, player_count=3, rules=preset(name))
         deltas = [0, 0, 0]
         _noten_deltas(state, frozenset(ready), deltas)
         assert deltas == expected

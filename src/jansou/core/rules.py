@@ -64,7 +64,7 @@ class Rules:
         abort_suukaikan: Whether the fourth kan aborts the hand.
         abort_sanchahou: Whether a triple ron aborts the hand.
         noten_penalty_pool: The no-tenpai payment pool at an exhaustive draw:
-            0, 2000 (Tenhou's three-player game) or 3000.
+            0, 2000 (the three-player game of Tenhou and Mahjong Soul) or 3000.
         formal_tenpai: Whether formal (shape-only) tenpai counts at a draw.
         karaten_tenpai: Whether a hand that is ready by shape, but whose every
             wait is held in full with copies in its own melds, counts as ready
@@ -339,6 +339,7 @@ PRESETS: MappingProxyType[str, Rules] = MappingProxyType(
             abort_suucha_riichi=False,
             abort_suufon_renda=False,
             nuki_dora=True,
+            noten_penalty_pool=2000,
             **_SANMA_SETUP,
         ),
     },
