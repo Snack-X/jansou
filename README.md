@@ -9,7 +9,7 @@
 | src/jansou/analysis/\_native.py       |       17 |        0 |        2 |        0 |     100% |           |
 | src/jansou/analysis/decompose.py      |      117 |        0 |       30 |        0 |     100% |           |
 | src/jansou/analysis/efficiency.py     |       68 |        0 |       16 |        0 |     100% |           |
-| src/jansou/analysis/ev.py             |      162 |        0 |       60 |        0 |     100% |           |
+| src/jansou/analysis/ev.py             |      167 |        0 |       62 |        0 |     100% |           |
 | src/jansou/analysis/shanten.py        |      276 |        0 |      100 |        0 |     100% |           |
 | src/jansou/analysis/waits.py          |       10 |        0 |        0 |        0 |     100% |           |
 | src/jansou/core/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |     100% |           |
@@ -42,7 +42,7 @@
 | src/jansou/validation/\_\_init\_\_.py |        0 |        0 |        0 |        0 |     100% |           |
 | src/jansou/validation/check.py        |       27 |        0 |        4 |        0 |     100% |           |
 | src/jansou/validation/cli.py          |      129 |        0 |       44 |        0 |     100% |           |
-| **TOTAL**                             | **4300** |    **0** | **1310** |    **0** | **100%** |           |
+| **TOTAL**                             | **4305** |    **0** | **1312** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
