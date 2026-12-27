@@ -447,7 +447,8 @@ def _handle_discard(
     emit(DiscardEvent(seat, tile, tsumogiri=tsumogiri, riichi=is_riichi))
     if is_riichi:
         state.pending_riichi = seat
-    final = state.wall.live_draws_remaining == 0
+    # The discard that four kans end takes a ron alone, like the wall's last one.
+    final = state.wall.live_draws_remaining == 0 or _pending_abort(state) is RyuukyokuKind.FOUR_KANS
     terminal = yield from _reaction_window(state, seat, tile, emit, final=final)
     if terminal is not None:
         return terminal

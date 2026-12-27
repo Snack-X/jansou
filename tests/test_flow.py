@@ -681,6 +681,33 @@ class TestAborts:
         assert rec.of(Ryuukyoku)[0].kind is RyuukyokuKind.FOUR_KANS
         assert outcome.is_abortive
 
+    @pytest.mark.parametrize(("next_hand", "offered"), [("456p89p123s11z", []), ("345p68p234s66s", [Ron, Pass])])
+    def test_discard_after_fourth_kan_takes_ron_alone(self, next_hand: str, offered: list) -> None:
+        seq = sequence_with(i14=Tile(TileKind.M1))
+        state = flow_state(["1111m234p567p789p", _JUNK, _JUNK, _JUNK], sequence=seq, kans=3)
+        state.players[1].melds = [Meld(MeldType.ANKAN, tuple(parse_mpsz("2222m")))]
+        state.players[2].melds = [Meld(MeldType.ANKAN, tuple(parse_mpsz("3333m")))]
+        state.players[1].concealed = list(parse_mpsz(next_hand))
+        state.players[2].concealed = list(parse_mpsz("456p789p123s1z"))
+        reactions: list = []
+
+        def decide(seat: int, kind: DecisionKind, actions: list) -> object:
+            if seat == 0 and kind is DecisionKind.SELF and any(isinstance(a, ClosedKan) for a in actions):
+                return next(a for a in actions if isinstance(a, ClosedKan))
+            if kind is DecisionKind.SELF and state.kans == 4:
+                return discard_of(actions, Tile(TileKind.P7))
+            if kind is DecisionKind.SELF and seat != 0:
+                return next(a for a in actions if isinstance(a, Discard) and a.tsumogiri)
+            if state.kans == 4:
+                reactions.append([type(action) for action in actions])
+            return just_discard(seat, kind, actions)
+
+        rec = Recorder()
+        play_deal(state, decide, rec)
+        assert reactions == ([offered] if offered else [])
+        assert not rec.of(Call)[1:]
+        assert rec.of(Ryuukyoku)[0].kind is RyuukyokuKind.FOUR_KANS
+
     def test_triple_ron_aborts(self) -> None:
         seq = sequence_with(i14=Tile(TileKind.S8))
         state = flow_state([_JUNK, "234m345m567p234s8s", "234m345m567p234s8s", "234m345m567p234s8s"], sequence=seq)

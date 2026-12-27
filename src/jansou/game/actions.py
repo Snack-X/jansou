@@ -464,7 +464,7 @@ def discard_reactions(state: GameState, seat: int, *, final: bool) -> list[Actio
     Args:
         state: The current game state.
         seat: The reacting seat.
-        final: Whether this is the wall's last discard, when only ron is allowed.
+        final: Whether only ron is allowed: the wall's last discard, or the one that four kans end.
 
     Returns:
         The legal reactions, including ``Pass`` whenever any reaction is offered.
