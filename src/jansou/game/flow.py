@@ -320,6 +320,9 @@ def _self_kan_or_nuki(
     _break_ippatsu(state)
     state.first_go_around = False
     if isinstance(choice, Nuki):
+        # Four kans end the round at a North as at a discard, in place of its replacement draw.
+        if _pending_abort(state) is RyuukyokuKind.FOUR_KANS:
+            return _abortive_draw(RyuukyokuKind.FOUR_KANS, emit)
         _complete_nuki(state, seat, emit)
     else:
         _complete_kan(state, seat, choice, emit)

@@ -708,6 +708,53 @@ class TestAborts:
         assert not rec.of(Call)[1:]
         assert rec.of(Ryuukyoku)[0].kind is RyuukyokuKind.FOUR_KANS
 
+    @staticmethod
+    def _play_north_after_fourth_kan(state: GameState, reactions: list, *, ron: bool = False) -> Recorder:
+        def decide(seat: int, kind: DecisionKind, actions: list) -> object:
+            if kind is DecisionKind.SELF:
+                declared = next((a for a in actions if isinstance(a, (ClosedKan, Nuki))), None)
+                return declared or just_discard(seat, kind, actions)
+            if kind is DecisionKind.NORTH_REACTION:
+                reactions.append((seat, [type(action) for action in actions]))
+                return Ron() if ron else Pass()
+            return just_discard(seat, kind, actions)
+
+        rec = Recorder()
+        play_deal(state, decide, rec)
+        return rec
+
+    @pytest.mark.parametrize("ron", [False, True])
+    def test_north_after_fourth_kan_takes_ron_then_ends_the_round(self, *, ron: bool) -> None:
+        sequence = list(full_tile_set(3, aka_dora=False))
+        sequence[0] = Tile(TileKind.NORTH)  # the fourth kan's replacement tile
+        hands = ["1111p234s567s789s", "456p789p555z4z", "456p1s123z"]
+        state = flow_state(hands, sequence=tuple(sequence), player_count=3, rules=preset("tenhou-3p"), kans=3)
+        state.players[1].melds = [Meld(MeldType.ANKAN, tuple(parse_mpsz("2222p")))]
+        state.players[2].melds = [Meld(MeldType.ANKAN, tuple(parse_mpsz(kan))) for kan in ("3333p", "1111m")]
+        reactions: list = []
+
+        rec = self._play_north_after_fourth_kan(state, reactions, ron=ron)
+
+        assert reactions == [(1, [Ron, Pass])]
+        assert len(rec.of(NorthExtraction)) == 1
+        assert len([draw for draw in rec.of(Draw) if draw.replacement]) == 1
+        assert [win.seat for win in rec.of(Win)] == ([1] if ron else [])
+        assert [draw.kind for draw in rec.of(Ryuukyoku)] == ([] if ron else [RyuukyokuKind.FOUR_KANS])
+
+    def test_north_after_four_kans_of_one_seat_draws_a_replacement(self) -> None:
+        sequence = list(full_tile_set(3, aka_dora=False))
+        sequence[0] = Tile(TileKind.NORTH)
+        hands = ["1111p", "456p789p123s1235z", "456p789p123s1235z"]
+        state = flow_state(hands, sequence=tuple(sequence), player_count=3, rules=preset("tenhou-3p"), kans=3)
+        state.players[0].melds = [Meld(MeldType.ANKAN, tuple(parse_mpsz(kan))) for kan in ("2222p", "3333p", "1111m")]
+
+        rec = self._play_north_after_fourth_kan(state, [])
+
+        north = rec.events.index(rec.of(NorthExtraction)[0])
+        assert isinstance(rec.events[north + 1], Draw)
+        assert rec.events[north + 1].replacement
+        assert RyuukyokuKind.FOUR_KANS not in [draw.kind for draw in rec.of(Ryuukyoku)]
+
     def test_triple_ron_aborts(self) -> None:
         seq = sequence_with(i14=Tile(TileKind.S8))
         state = flow_state([_JUNK, "234m345m567p234s8s", "234m345m567p234s8s", "234m345m567p234s8s"], sequence=seq)

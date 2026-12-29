@@ -417,6 +417,29 @@ class TestScriptedRounds:
             verdicts = check_paifu(game)
             assert [verdict.passed for verdict in verdicts] == [True], [verdict.detail for verdict in verdicts]
 
+    def test_sanma_north_after_fourth_kan(self) -> None:
+        hands = [
+            "11112222s55667p",  # declares two kans
+            "33334444s88999p",  # declares two more, and draws a North for the last
+            "1112223335567z",
+        ]
+
+        def decide(seat: int, kind: DecisionKind, actions: list) -> object:
+            _ = seat
+            if kind is DecisionKind.SELF:
+                return _first(actions, Nuki) or _first(actions, ClosedKan) or _tsumogiri(actions)
+            return Pass()
+
+        rules = replace(preset("tenhou-3p"), aka_dora=False)
+        paifu, replayed = _scripted_round(hands, decide, rules=rules, pins={"i3": "4z"})
+        assert isinstance(replayed[-1].chosen, Nuki)
+        for game in (paifu, parse_mjlog(dump_mjlog(paifu).encode()), parse_mjai(dump_mjai(paifu))):
+            assert isinstance(game.rounds[0].events[-1], Kita)
+            assert game.rounds[0].outcome.kind == "kan4"
+            assert [decision.chosen for decision in replay_paifu(replace(game, rules=rules))] == [
+                decision.chosen for decision in replayed
+            ]
+
 
 # --- Masking and observation ----------------------------------------------------
 
